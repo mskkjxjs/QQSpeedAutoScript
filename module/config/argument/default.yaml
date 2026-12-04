@@ -1,0 +1,27 @@
+# --------------------
+# Define default values
+# --------------------
+
+# ==================== Alas ====================
+
+Alas:
+  Emulator:
+    ScreenshotMethod: auto
+    ControlMethod: MaaTouch
+  Optimization:
+    WhenTaskQueueEmpty: close_game
+
+# ==================== Daily ====================
+
+Race:
+  Scheduler:
+    Enable: true
+EsportsLive:
+  Scheduler:
+    Enable: true
+Activity:
+  Scheduler:
+    Enable: true
+OrangeAssistant:
+  Scheduler:
+    Enable: true

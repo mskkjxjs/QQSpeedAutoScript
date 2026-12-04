@@ -1,0 +1,56 @@
+Deploy:
+  Git:
+    # URL of QQSpeedAutoScript repository
+    Repository: 'https://github.com/mskkjxjs/QQSpeedAutoScript'
+    Branch: 'main'
+    GitExecutable: 'git'
+    GitProxy: null
+    SSLVerify: true
+    AutoUpdate: false
+    KeepLocalChanges: true
+
+  Python:
+    PythonExecutable: './.venv/Scripts/python.exe'
+    PypiMirror: null
+    InstallDependencies: false
+    RequirementsFile: 'requirements.txt'
+
+  Adb:
+    AdbExecutable: 'adb'
+    ReplaceAdb: false
+    AutoConnect: true
+    InstallUiautomator2: false
+
+  Ocr:
+    UseOcrServer: false
+    StartOcrServer: false
+    OcrServerPort: 22268
+    OcrClientAddress: 127.0.0.1:22268
+
+  Update:
+    EnableReload: false
+    CheckUpdateInterval: 0
+    AutoRestartTime: null
+
+  Misc:
+    DiscordRichPresence: false
+
+  RemoteAccess:
+    EnableRemoteAccess: false
+    SSHUser: null
+    SSHServer: null
+    SSHExecutable: ssh
+
+  Webui:
+    WebuiHost: 127.0.0.1
+    WebuiPort: 22267
+    Language: zh-CN
+    Theme: default
+    DpiScaling: true
+    Password: null
+    CDN: false
+    Run: null
+    WebuiSSLKey: null
+    WebuiSSLCert: null
+    AppAsarUpdate: false
+    NoSandbox: false

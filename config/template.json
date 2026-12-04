@@ -1,0 +1,111 @@
+{
+  "Alas": {
+    "Emulator": {
+      "Serial": "auto",
+      "GameClient": "android",
+      "PackageName": "auto",
+      "GameLanguage": "cn",
+      "ScreenshotMethod": "auto",
+      "ControlMethod": "MaaTouch",
+      "AdbRestart": false
+    },
+    "EmulatorInfo": {
+      "Emulator": "auto",
+      "name": null,
+      "path": null
+    },
+    "Error": {
+      "Restart": "game",
+      "SaveError": true,
+      "ScreenshotLength": 1,
+      "OnePushConfig": "provider: null"
+    },
+    "Optimization": {
+      "ScreenshotInterval": 0.2,
+      "CombatScreenshotInterval": 0.5,
+      "WhenTaskQueueEmpty": "close_game"
+    }
+  },
+  "Restart": {
+    "Scheduler": {
+      "Enable": true,
+      "NextRun": "2020-01-01 00:00:00",
+      "Command": "Restart",
+      "ServerUpdate": "05:00"
+    }
+  },
+  "Race": {
+    "Scheduler": {
+      "Enable": true,
+      "NextRun": "2020-01-01 00:00:00",
+      "Command": "Race",
+      "ServerUpdate": "05:00"
+    },
+    "Race": {
+      "RaceCount": 12,
+      "LockRoom": true,
+      "TrackMode": "short_track",
+      "RightInterval": 6.0,
+      "NitrogenInterval": 3.0,
+      "ResetInterval": 30.0,
+      "MaxRaceDuration": 300
+    },
+    "RaceStorage": {
+      "RaceProgress": {}
+    }
+  },
+  "EsportsLive": {
+    "Scheduler": {
+      "Enable": true,
+      "NextRun": "2020-01-01 00:00:00",
+      "Command": "EsportsLive",
+      "ServerUpdate": "05:00"
+    },
+    "EsportsLive": {
+      "WatchDuration": 10,
+      "CheckInterval": 30
+    },
+    "EsportsLiveStorage": {
+      "EsportsLiveProgress": {}
+    }
+  },
+  "Activity": {
+    "Scheduler": {
+      "Enable": true,
+      "NextRun": "2020-01-01 00:00:00",
+      "Command": "Activity",
+      "ServerUpdate": "05:00"
+    },
+    "Activity": {
+      "ClaimDaily": true,
+      "ClaimEsports": true,
+      "ClaimWelfare": false,
+      "WelfareKeywords": "钻石理财\n最高1000钻",
+      "EsportsKeywords": "观赛领好礼\nS联赛"
+    }
+  },
+  "OrangeAssistant": {
+    "Scheduler": {
+      "Enable": true,
+      "NextRun": "2020-01-01 00:00:00",
+      "Command": "OrangeAssistant",
+      "ServerUpdate": "05:00"
+    },
+    "OrangeAssistant": {
+      "ClaimOneKey": true,
+      "ClaimMail": false
+    }
+  },
+  "Daemon": {
+    "Daemon": {
+      "AutoClosePopup": true,
+      "AutoRaceAssist": false
+    }
+  },
+  "Benchmark": {
+    "Benchmark": {
+      "DeviceType": "emulator",
+      "TestScene": "screenshot_click"
+    }
+  }
+}

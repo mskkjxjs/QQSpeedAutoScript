@@ -1,0 +1,20 @@
+# --------------------
+# Define non-modifiable values
+# --------------------
+
+# ==================== Alas ====================
+
+Alas:
+  Emulator:
+    ControlMethod: MaaTouch
+  Optimization:
+    ScreenshotInterval: 0.2
+    CombatScreenshotInterval: 0.5
+Restart:
+  Scheduler:
+    Enable:
+      type: state
+      value: true
+      option: [ true, ]
+      option_bold: [ true, ]
+    ServerUpdate: 05:00

@@ -1,0 +1,151 @@
+# --------------------
+# Define arguments.
+# --------------------
+
+# ==================== Alas ====================
+
+Scheduler:
+  Enable:
+    type: checkbox
+    value: false
+    option: [ true, false ]
+  NextRun: 2020-01-01 00:00:00
+  Command: Alas
+  ServerUpdate:
+    value: 05:00
+    display: hide
+Emulator:
+  Serial:
+    value: auto
+    valuetype: str
+  GameClient:
+    value: android
+    option: [ android ]
+    display: hide
+  PackageName:
+    value: auto
+    option: [ auto, ]
+  GameLanguage:
+    value: cn
+    option: [ cn ]
+    display: hide
+  ScreenshotMethod:
+    value: auto
+    option: [
+      auto,
+      ADB,
+      ADB_nc,
+      uiautomator2,
+      aScreenCap,
+      aScreenCap_nc,
+      DroidCast,
+      DroidCast_raw,
+      scrcpy,
+      nemu_ipc,
+      ldopengl,
+    ]
+  ControlMethod:
+    value: MaaTouch
+    option: [ minitouch, MaaTouch ]
+  AdbRestart: false
+EmulatorInfo:
+  Emulator:
+    value: auto
+    option: [
+      auto,
+      NoxPlayer,
+      NoxPlayer64,
+      BlueStacks4,
+      BlueStacks5,
+      BlueStacks4HyperV,
+      BlueStacks5HyperV,
+      LDPlayer3,
+      LDPlayer4,
+      LDPlayer9,
+      LDPlayer14,
+      MuMuPlayer,
+      MuMuPlayerX,
+      MuMuPlayer12,
+      MEmuPlayer,
+    ]
+  name:
+    value: null
+    type: textarea
+  path:
+    value: null
+    type: textarea
+Error:
+  Restart:
+    value: game
+    option: [ game, game_emulator ]
+  SaveError: true
+  ScreenshotLength: 1
+  OnePushConfig:
+    type: textarea
+    mode: yaml
+    value: 'provider: null'
+Optimization:
+  ScreenshotInterval: 0.3
+  CombatScreenshotInterval: 0.5
+  WhenTaskQueueEmpty:
+    value: close_game
+    option: [ stay_there, goto_main, close_game, close_emulator ]
+
+# ==================== Daily ====================
+
+Race:
+  RaceCount: 12
+  LockRoom: true
+  TrackMode:
+    value: short_track
+    option: [ short_track, random ]
+  RightInterval: 6.0
+  NitrogenInterval: 3.0
+  ResetInterval: 30.0
+  MaxRaceDuration: 300
+RaceStorage:
+  RaceProgress:
+    stored: StoredRaceProgress
+    order: 1
+    color: "#60a5fa"
+
+EsportsLive:
+  WatchDuration: 10
+  CheckInterval: 30
+EsportsLiveStorage:
+  EsportsLiveProgress:
+    stored: StoredEsportsLiveProgress
+    order: 2
+    color: "#34d399"
+
+Activity:
+  ClaimDaily: true
+  ClaimEsports: true
+  ClaimWelfare: false
+  WelfareKeywords:
+    type: textarea
+    value: |-
+      钻石理财
+      最高1000钻
+  EsportsKeywords:
+    type: textarea
+    value: |-
+      观赛领好礼
+      S联赛
+
+OrangeAssistant:
+  ClaimOneKey: true
+  ClaimMail: false
+
+# ==================== Tool ====================
+
+Daemon:
+  AutoClosePopup: true
+  AutoRaceAssist: false
+Benchmark:
+  DeviceType:
+    value: emulator
+    option: [ emulator, plone_cloud_with_adb, phone_cloud_without_adb, android_phone, android_phone_vmos ]
+  TestScene:
+    value: screenshot_click
+    option: [ screenshot_click, screenshot, click ]
