@@ -14,11 +14,11 @@ class ExecutionError(Exception):
 
 class ConfigModel:
     # Git
-    Repository: str = "https://github.com/LmeSzinc/AzurLaneAutoScript"
-    Branch: str = "master"
+    Repository: str = "https://github.com/mskkjxjs/QQSpeedAutoScript"
+    Branch: str = "main"
     GitExecutable: str = "./toolkit/Git/mingw64/bin/git.exe"
     GitProxy: Optional[str] = None
-    SSLVerify: bool = False
+    SSLVerify: bool = True
     AutoUpdate: bool = True
     KeepLocalChanges: bool = False
 
@@ -30,9 +30,9 @@ class ConfigModel:
 
     # Adb
     AdbExecutable: str = "./toolkit/Lib/site-packages/adbutils/binaries/adb.exe"
-    ReplaceAdb: bool = True
+    ReplaceAdb: bool = False
     AutoConnect: bool = True
-    InstallUiautomator2: bool = True
+    InstallUiautomator2: bool = False
 
     # Ocr
     UseOcrServer: bool = False
@@ -43,7 +43,7 @@ class ConfigModel:
     # Update
     EnableReload: bool = True
     CheckUpdateInterval: int = 5
-    AutoRestartTime: str = "03:50"
+    AutoRestartTime: Optional[str] = "03:50"
 
     # Misc
     DiscordRichPresence: bool = False
@@ -55,18 +55,18 @@ class ConfigModel:
     SSHExecutable: Optional[str] = None
 
     # Webui
-    WebuiHost: str = "0.0.0.0"
-    WebuiPort: int = 22367
+    WebuiHost: str = "127.0.0.1"
+    WebuiPort: int = 22267
     WebuiSSLKey: Optional[str] = None
     WebuiSSLCert: Optional[str] = None
-    Language: str = "en-US"
+    Language: str = "zh-CN"
     Theme: str = "default"
     DpiScaling: bool = True
     Password: Optional[str] = None
     CDN: Union[str, bool] = False
     Run: Optional[str] = None
-    AppAsarUpdate: bool = True
-    NoSandbox: bool = True
+    AppAsarUpdate: bool = False
+    NoSandbox: bool = False
 
     # Dynamic
     GitOverCdn: bool = False
@@ -123,9 +123,14 @@ class DeployConfig(ConfigModel):
         """
         # Bypass webui.config.DeployConfig.__setattr__()
         # Don't write these into deploy.yaml
-        super().__setattr__('GitOverCdn', self.Repository in ['cn'])
-        if self.Repository in ['global', 'cn']:
-            super().__setattr__('Repository', 'https://github.com/LmeSzinc/StarRailCopilot')
+        super().__setattr__('GitOverCdn', False)
+        if self.Repository in ['global', 'cn', 'china']:
+            super().__setattr__('Repository', 'https://github.com/mskkjxjs/QQSpeedAutoScript')
+        if (
+            self.Branch == 'master'
+            and 'mskkjxjs/QQSpeedAutoScript' in str(self.Repository)
+        ):
+            super().__setattr__('Branch', 'main')
 
     def filepath(self, path):
         """
@@ -245,6 +250,6 @@ class DeployConfig(ConfigModel):
         logger.info(f"Last command: {command}")
         logger.info(
             "Please check your deploy settings in config/deploy.yaml "
-            "and re-open Alas.exe"
+            "and re-open QQSpeedAutoScript.exe"
         )
         logger.info("Take the screenshot of entire window if you need help")

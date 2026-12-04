@@ -16,8 +16,22 @@ class AlasManager(DeployConfig):
         ]
 
     @cached_property
-    def self_pid(self):
-        return os.getpid()
+    def self_pids(self) -> "set[int]":
+        pids = {os.getpid()}
+        try:
+            ppid = os.getppid()
+            if ppid:
+                pids.add(ppid)
+        except Exception:
+            pass
+        try:
+            import psutil
+            proc = psutil.Process(os.getpid())
+            for parent in proc.parents():
+                pids.add(parent.pid)
+        except Exception:
+            pass
+        return pids
 
     def list_process(self) -> "list[tuple[int, list[str]]]":
         logger.info('List process')
@@ -36,20 +50,23 @@ class AlasManager(DeployConfig):
         """
         if not isinstance(names, list):
             names = [names]
+        lower_names = {n.lower() for n in names}
+        lower_folders = [f.lower() for f in self.alas_folder]
         try:
             for pid, cmdline in self.list_process():
-                if pid == self.self_pid:
+                if pid in self.self_pids:
                     continue
                 exe = cmdline[0]
                 name = os.path.basename(exe)
-                if not (name and name in names):
+                if not (name and name.lower() in lower_names):
                     continue
 
                 if in_alas:
-                    exe = exe.replace(r"\\", "/").replace("\\", "/")
-                    for folder in self.alas_folder:
-                        if folder in exe:
+                    exe_norm = exe.replace(r"\\", "/").replace("\\", "/").lower()
+                    for folder in lower_folders:
+                        if folder in exe_norm:
                             yield pid
+                            break
                 else:
                     yield pid
         except Exception as e:

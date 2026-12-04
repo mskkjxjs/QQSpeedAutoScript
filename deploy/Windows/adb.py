@@ -12,7 +12,7 @@ def show_fix_tip(module):
     2. Execute the following commands:
         pip uninstall -y {module}
         pip install --no-cache-dir {module}
-    3. Re-open Alas.exe
+    3. Re-open QQSpeedAutoScript.exe
     """)
 
 
@@ -23,11 +23,11 @@ class AdbManager(EmulatorManager):
         if self.ReplaceAdb:
             logger.hr('Replace ADB', 1)
             self.adb_replace()
-            Progress.AdbReplace()
+        Progress.AdbReplace()
         if self.AutoConnect:
             logger.hr('ADB Connect', 1)
             self.brute_force_connect()
-            Progress.AdbConnect()
+        Progress.AdbConnect()
 
         if False:
             logger.hr('Uiautomator2 Init', 1)

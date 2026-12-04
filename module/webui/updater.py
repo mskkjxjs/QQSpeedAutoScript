@@ -47,19 +47,24 @@ class Updater(DeployConfig, GitManager, PipManager):
     def get_commit(self, revision="", n=1, short_sha1=False) -> Tuple:
         """
         Return:
-            (sha1, author, isotime, message,)
+            (sha1, author, isotime, message,) or list of tuples when n != 1
         """
         ph = "h" if short_sha1 else "H"
 
         log = self.execute_output(
-            f'"{self.git}" log {revision} --pretty=format:"%{ph}---%an---%ad---%s" --date=iso -{n}'
-        )
+            f'{self.git_cmd} log {revision} --pretty=format:"%{ph}---%an---%ad---%s" --date=iso -{n}'
+        ).strip()
 
         if not log:
-            return None, None, None, None
+            if n == 1:
+                return None, None, None, None
+            return []
 
-        logs = log.split("\n")
-        logs = list(map(lambda log: tuple(log.split("---")), logs))
+        logs = [tuple(line.split("---")) for line in log.splitlines() if line.strip()]
+        if not logs:
+            if n == 1:
+                return None, None, None, None
+            return []
 
         if n == 1:
             return logs[0]
@@ -68,6 +73,7 @@ class Updater(DeployConfig, GitManager, PipManager):
 
     def _check_update(self) -> bool:
         self.state = "checking"
+        self.read()
 
         if State.deploy_config.GitOverCdn:
             status = self.goc_client.get_status()
@@ -82,9 +88,34 @@ class Updater(DeployConfig, GitManager, PipManager):
                 pass
 
         source = "origin"
+        # Ensure remote url matches deploy.yaml before fetching
+        current_url = self.execute_output(
+            f'{self.git_cmd} remote get-url {source}'
+        ).strip()
+        norm_current = current_url[:-4] if current_url.endswith('.git') else current_url
+        norm_repo = self.Repository[:-4] if self.Repository.endswith('.git') else self.Repository
+        if norm_current != norm_repo:
+            if current_url:
+                self.execute(
+                    f'{self.git_cmd} remote set-url {source} {self.Repository}',
+                    allow_failure=True,
+                )
+            else:
+                self.execute(
+                    f'{self.git_cmd} remote add {source} {self.Repository}',
+                    allow_failure=True,
+                )
+
+        if self.GitProxy:
+            self.execute(f'{self.git_cmd} config --local http.proxy {self.GitProxy}', allow_failure=True)
+            self.execute(f'{self.git_cmd} config --local https.proxy {self.GitProxy}', allow_failure=True)
+        else:
+            self.execute(f'{self.git_cmd} config --local --unset http.proxy', allow_failure=True)
+            self.execute(f'{self.git_cmd} config --local --unset https.proxy', allow_failure=True)
+
         for _ in range(3):
             if self.execute(
-                f'"{self.git}" fetch {source} {self.Branch}', allow_failure=True
+                f'{self.git_cmd} fetch {source} {self.Branch}', allow_failure=True
             ):
                 break
         else:
@@ -92,8 +123,8 @@ class Updater(DeployConfig, GitManager, PipManager):
             return False
 
         log = self.execute_output(
-            f'"{self.git}" log --not --remotes={source}/* -1 --oneline'
-        )
+            f'{self.git_cmd} log --not --remotes={source}/* -1 --oneline'
+        ).strip()
         if log:
             logger.info(
                 f"Cannot find local commit {log.split()[0]} in upstream, skip update"
@@ -186,14 +217,18 @@ class Updater(DeployConfig, GitManager, PipManager):
 
     @retry(ExecutionError, tries=3, delay=5, logger=None)
     def git_install(self):
-        return super().git_install()
+        return super().git_install(force=True, allow_network_failure=False)
 
     @retry(ExecutionError, tries=3, delay=5, logger=None)
     def pip_install(self):
-        return super().pip_install()
+        return super().pip_install(allow_network_failure=False)
 
     def update(self):
         logger.hr("Run update")
+        self.read()
+        # Clear cached dependency checks so newly fetched requirements.txt is re-read
+        for attr in ("set_installed_dependency", "set_required_dependency", "set_dependency_to_install"):
+            self.__dict__.pop(attr, None)
         try:
             self.git_install()
             self.pip_install()

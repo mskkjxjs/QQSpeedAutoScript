@@ -1,0 +1,330 @@
+name: Build & Release Windows Desktop App
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+    steps:
+      - name: Determine release version
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ inputs.tag }}"
+          } else {
+            $tag = "${{ github.ref_name }}"
+          }
+          $ver = $tag.TrimStart('v')
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building release tag=$tag version=$ver"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Build Electron desktop app (webapp)
+        shell: pwsh
+        working-directory: webapp
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $pkg.version = "${{ steps.meta.outputs.version }}"
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content package.json -Encoding utf8
+
+          npm install --legacy-peer-deps --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          if (-not (Test-Path ".electron-vendors.cache.json")) {
+            npx cross-env ELECTRON_RUN_AS_NODE=1 electron scripts/update-electron-vendors.mjs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+          npm run compile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          if (-not (Test-Path "dist/win-unpacked/QQSpeedAutoScript.exe")) {
+            throw "Expected dist/win-unpacked/QQSpeedAutoScript.exe not found!"
+          }
+          if (-not (Test-Path "dist/win-unpacked/resources/app.asar")) {
+            throw "Expected dist/win-unpacked/resources/app.asar not found!"
+          }
+          Write-Host "Electron build verified successfully."
+
+      - name: Stage portable QQSpeedAutoScript package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stageRoot = Join-Path $env:RUNNER_TEMP "release_stage"
+          $stage = Join-Path $stageRoot "QQSpeedAutoScript"
+          if (Test-Path $stageRoot) { Remove-Item $stageRoot -Recurse -Force }
+          New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
+
+          Write-Host "=== 1. Clone clean source + .git for hot-update ==="
+          git clone --no-hardlinks . $stage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Push-Location $stage
+          git checkout -B main ${{ github.sha }}
+          git remote set-url origin "https://github.com/${{ github.repository }}"
+          git update-ref refs/remotes/origin/main HEAD
+          git branch --set-upstream-to=origin/main main
+          git config --local core.fileMode false
+          $dirty = git status --porcelain
+          if ($dirty) { throw "Staged git repo is not clean: $dirty" }
+          Pop-Location
+
+          Write-Host "=== 2. Install standalone portable Python 3.10 into toolkit/ ==="
+          $pyCache = Join-Path $env:RUNNER_TEMP "py_standalone"
+          if (Test-Path $pyCache) { Remove-Item $pyCache -Recurse -Force }
+          uv python install 3.10 --install-dir $pyCache
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $pyExeFile = Get-ChildItem -Path $pyCache -Filter "python.exe" -Recurse | Select-Object -First 1
+          if (-not $pyExeFile) { throw "Standalone python.exe not found under $pyCache" }
+          $pySrcDir = $pyExeFile.Directory.FullName
+          $toolkit = Join-Path $stage "toolkit"
+          New-Item -ItemType Directory -Path $toolkit -Force | Out-Null
+          Copy-Item -Path (Join-Path $pySrcDir "*") -Destination $toolkit -Recurse -Force
+
+          $toolkitPy = Join-Path $toolkit "python.exe"
+          & $toolkitPy --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Ensure pip is available for future in-app hot-updates
+          & $toolkitPy -m pip --version 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            & $toolkitPy -m ensurepip --upgrade
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+          Write-Host "=== 3. Install Python requirements into toolkit/Lib/site-packages ==="
+          uv pip install --python $toolkitPy -r (Join-Path $stage "requirements.txt")
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Trim unneeded stdlib test/gui/cache bloat to keep release zip compact
+          foreach ($prune in @("Lib\test", "Lib\idlelib", "Lib\tkinter", "Lib\turtledemo", "tcl", "Tools", "Doc")) {
+            $p = Join-Path $toolkit $prune
+            if (Test-Path $p) { Remove-Item $p -Recurse -Force }
+          }
+          Get-ChildItem -Path $toolkit -Directory -Filter "__pycache__" -Recurse | Remove-Item -Recurse -Force
+
+          Write-Host "=== 4. Bundle portable MinGit into toolkit/Git/ ==="
+          $minGitZip = Join-Path $env:RUNNER_TEMP "MinGit.zip"
+          $minGitUrl = "https://github.com/git-for-windows/git/releases/download/v2.47.1.windows.1/MinGit-2.47.1-64-bit.zip"
+          try {
+            $headers = @{ "User-Agent" = "QQSpeedAutoScript-Release"; "Authorization" = "Bearer $env:GH_TOKEN" }
+            $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/git-for-windows/git/releases/latest" -Headers $headers
+            $asset = $rel.assets | Where-Object { $_.name -match '^MinGit-.*-64-bit\.zip$' -and $_.name -notmatch 'busybox' } | Select-Object -First 1
+            if ($asset) { $minGitUrl = $asset.browser_download_url }
+          } catch {
+            Write-Warning "Using fallback MinGit URL: $minGitUrl"
+          }
+          Write-Host "Downloading MinGit from $minGitUrl"
+          Invoke-WebRequest -Uri $minGitUrl -OutFile $minGitZip
+          $gitDir = Join-Path $toolkit "Git"
+          New-Item -ItemType Directory -Path $gitDir -Force | Out-Null
+          7z x $minGitZip "-o$gitDir" -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $toolkitGit = Join-Path $gitDir "mingw64\bin\git.exe"
+          if (-not (Test-Path $toolkitGit)) { throw "Expected $toolkitGit not found!" }
+          & $toolkitGit --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Write-Host "=== 5. Copy Electron WebApp into toolkit/WebApp/ ==="
+          $webAppDir = Join-Path $toolkit "WebApp"
+          Copy-Item -Path "webapp\dist\win-unpacked" -Destination $webAppDir -Recurse -Force
+          if (-not (Test-Path (Join-Path $webAppDir "QQSpeedAutoScript.exe"))) {
+            throw "WebApp exe copy failed!"
+          }
+
+          Write-Host "=== 6. Compile native root launcher QQSpeedAutoScript.exe ==="
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) { throw "csc.exe not found at $csc" }
+          & $csc /nologo /target:winexe /optimize+ `
+            /win32icon:"webapp\buildResources\icon.ico" `
+            /reference:System.Windows.Forms.dll `
+            /out:(Join-Path $stage "QQSpeedAutoScript.exe") `
+            "deploy\launcher\Launcher.cs"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Write-Host "=== 7. Pre-populate default release config/deploy.yaml & config/qqspeed.json ==="
+          Copy-Item (Join-Path $stage "config\deploy.template-cn.yaml") (Join-Path $stage "config\deploy.yaml") -Force
+          Copy-Item (Join-Path $stage "config\template.json") (Join-Path $stage "config\qqspeed.json") -Force
+
+      - name: Smoke-test staged portable runtime & hot-update
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP "release_stage\QQSpeedAutoScript"
+          $toolkitPy = Join-Path $stage "toolkit\python.exe"
+
+          Push-Location $stage
+          try {
+            Write-Host "Checking Python imports, PipManager, and Updater..."
+            $checkRuntime = @'
+          import os, cv2, pponnxcr, pywebio, uvicorn, adbutils, psutil, av
+          from deploy.Windows.pip import PipManager
+          from module.webui.updater import Updater
+
+          pm = PipManager()
+          missing = pm.set_dependency_to_install
+          print('Required:', len(pm.set_required_dependency), 'Installed:', len(pm.set_installed_dependency), 'Missing:', missing)
+          assert not missing, f'Missing dependencies in portable toolkit: {missing}'
+
+          adb_exe = pm.adb
+          print('ADB:', adb_exe)
+          assert os.path.exists(adb_exe), f'Bundled adb.exe missing: {adb_exe}'
+
+          u = Updater()
+          print('Git:', u.git, 'Repo:', u.Repository, 'Branch:', u.Branch, 'EnableReload:', u.EnableReload)
+          assert os.path.exists(u.git), f'Bundled git.exe missing: {u.git}'
+          assert u.EnableReload is True
+          commit = u.get_commit(short_sha1=True)
+          print('Local commit:', commit)
+          assert commit[0], 'Failed to read local git commit!'
+          print('PORTABLE_RUNTIME_CHECK_OK')
+          '@
+            & $toolkitPy -c $checkRuntime
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            Write-Host "Checking gui.py --electron startup in EnableReload mode..."
+            $checkGui = @'
+          import subprocess, sys, time, urllib.request
+
+          p = subprocess.Popen(
+              [sys.executable, 'gui.py', '--port', '22277', '--electron'],
+              stdout=subprocess.PIPE,
+              stderr=subprocess.STDOUT,
+              text=True,
+              encoding='utf-8',
+              errors='replace',
+          )
+          ready = False
+          lines = []
+          t0 = time.time()
+          while time.time() - t0 < 30:
+              line = p.stdout.readline()
+              if line:
+                  lines.append(line.rstrip())
+                  if 'Application startup complete' in line or 'Uvicorn running on' in line:
+                      ready = True
+                      break
+              elif p.poll() is not None:
+                  break
+
+          status = None
+          if ready:
+              time.sleep(0.5)
+              with urllib.request.urlopen('http://127.0.0.1:22277/', timeout=10) as r:
+                  status = r.status
+
+          subprocess.run(['taskkill', '/F', '/T', '/PID', str(p.pid)], capture_output=True)
+          print('ready:', ready, 'http_status:', status)
+          assert ready and status == 200, f'WebUI smoke test failed! Lines: {lines[-15:]}'
+          print('WEBUI_ELECTRON_SMOKE_OK')
+          '@
+            & $toolkitPy -c $checkGui
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            # Remove logs & pycache generated during smoke test
+            if (Test-Path "log") { Remove-Item "log" -Recurse -Force }
+            Get-ChildItem -Path . -Directory -Filter "__pycache__" -Recurse | Remove-Item -Recurse -Force
+          } finally {
+            Pop-Location
+          }
+
+      - name: Pack release archive & checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $stageRoot = Join-Path $env:RUNNER_TEMP "release_stage"
+          $outDir = Join-Path $env:RUNNER_TEMP "release_out"
+          if (Test-Path $outDir) { Remove-Item $outDir -Recurse -Force }
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+
+          $zipName = "QQSpeedAutoScript-$tag-win-x64.zip"
+          $zipPath = Join-Path $outDir $zipName
+          Push-Location $stageRoot
+          7z a -tzip -mx=5 $zipPath "QQSpeedAutoScript" | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+          $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zipName" | Set-Content (Join-Path $outDir "SHA256SUMS.txt") -Encoding ascii
+
+          $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+          Write-Host "Built $zipName ($sizeMB MB) sha256=$hash"
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $outDir = Join-Path $env:RUNNER_TEMP "release_out"
+          $zipPath = Join-Path $outDir "QQSpeedAutoScript-$tag-win-x64.zip"
+          $shaPath = Join-Path $outDir "SHA256SUMS.txt"
+
+          $notes = @"
+          ## QQSpeedAutoScript $tag
+
+          《QQ 飞车手游》ALAS v2 自动化脚本桌面版（开箱即用 Windows x64 便携整合包）。
+
+          ### 使用方法
+          1. 下载下方 ``QQSpeedAutoScript-$tag-win-x64.zip`` 并**完整解压到不含特殊字符的普通目录**（请勿直接在压缩软件内双击运行）。
+          2. 双击根目录下的 **``QQSpeedAutoScript.exe``** 启动桌面端 GUI。
+          3. 在左侧选择默认配置 ``qqspeed`` → **全局设置 → 模拟器设置**，确认模拟器 Serial（如 MuMu 12 为 ``127.0.0.1:16384``，或保持 ``auto`` 自动检测）。
+          4. 返回 **总览** 点击 **启动** 即可自动执行日常任务。
+
+          ### 本版本亮点
+          - **SRC 风格 Electron 桌面端 GUI**：内置独立便携 Python 3.10、全部 78 项依赖、ADB 与便携 MinGit，无需本地安装 Python / Git / Node。
+          - **完整热更新支持**：
+            - **启动自动更新**：启动器自动同步上游 ``main`` 分支并增量检查依赖（离线或网络受限时自动提示并沿用本地版本启动，不卡死）。
+            - **WebUI 在线热更新**：定时检查更新（默认 5 分钟）、支持 **开发 → 更新器** 一键更新与定时自动重启（``EnableReload: true``），更新后自动重载界面并恢复运行中的实例。
+            - 如国内网络访问 GitHub 较慢，可在 ``config/deploy.yaml`` 中配置 ``GitProxy``（如 ``http://127.0.0.1:7890``）。
+          - **全量日常任务重构**：登录与重启（含 7 天签到与弹窗清理）、个人竞速（老街管道短图、小地图进度 ``%`` 主动卡墙检测与复位脱困、超时安全退局）、赛事直播、活动中心（日常/赛事/福利）与橘子小助手一键领奖。
+          "@
+
+          $notesFile = Join-Path $outDir "RELEASE_NOTES.md"
+          $notes | Set-Content -Path $notesFile -Encoding utf8
+
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $tag --title "QQSpeedAutoScript $tag" --notes-file $notesFile
+            gh release upload $tag $zipPath $shaPath --clobber
+          } else {
+            gh release create $tag $zipPath $shaPath `
+              --title "QQSpeedAutoScript $tag" `
+              --notes-file $notesFile
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

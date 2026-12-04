@@ -31,7 +31,10 @@ export function validateConfigFile(dirPath: string) {
     fsExtra.copyFileSync(join(dirPath, ALAS_CONFIG_TEMPLATE_YAML), join(dirPath, ALAS_CONFIG_YAML));
     return true;
   }
-  const tpl = fsExtra.readFileSync('./deploy.yaml.tpl', {encoding: 'utf-8'});
+  const tplPath = fsExtra.existsSync(join(__dirname, './deploy.yaml.tpl'))
+    ? join(__dirname, './deploy.yaml.tpl')
+    : './deploy.yaml.tpl';
+  const tpl = fsExtra.readFileSync(tplPath, {encoding: 'utf-8'});
   const system = isMacintosh ? 'macos' : 'windows';
   const localCode = app.getLocaleCountryCode().toLocaleLowerCase();
   let local: 'global' | 'china' = 'global';

@@ -7,6 +7,7 @@ import logger from '/@/logger';
 export const createMainWindow = async () => {
   nativeTheme.themeSource = ThemeObj['light'];
   const browserWindow = new BrowserWindow({
+    title: 'QQSpeedAutoScript',
     width: 1280,
     height: 880,
     show: false, // Use 'ready-to-show' event to show window

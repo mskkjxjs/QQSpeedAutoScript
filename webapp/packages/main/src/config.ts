@@ -10,42 +10,60 @@ const fs = require('fs');
 const path = require('path');
 
 function getAlasPath() {
-  let file;
-  const currentFilePath = process.cwd();
+  const baseDirs = [path.dirname(process.execPath), process.cwd()];
   const pathLookup = [
-    // Current
+    // Current root directory
     './',
-    // Running from AzurLaneAutoScript/toolkit/WebApp/alas.exe
+    // Running from QQSpeedAutoScript/toolkit/WebApp/QQSpeedAutoScript.exe
     '../../',
-    // Running from AzurLaneAutoScript/webapp/dist/win-unpacked/alas.exe
+    // Running from QQSpeedAutoScript/webapp/dist/win-unpacked/QQSpeedAutoScript.exe
     '../../../',
-    // Running from `yarn watch`
+    // Running from `npm run watch`
     './../',
   ];
-  for (const i in pathLookup) {
-    file = path.join(currentFilePath, pathLookup[i], './config/deploy.yaml');
-    if (fs.existsSync(file)) {
-      return path.join(currentFilePath, pathLookup[i]);
+  for (const configFile of ['./config/deploy.yaml', './config/deploy.template.yaml']) {
+    for (const baseDir of baseDirs) {
+      for (const rel of pathLookup) {
+        const candidate = path.resolve(baseDir, rel);
+        if (fs.existsSync(path.join(candidate, configFile))) {
+          return candidate;
+        }
+      }
     }
   }
-  for (const i in pathLookup) {
-    file = path.join(currentFilePath, pathLookup[i], './config/deploy.template.yaml');
-    if (fs.existsSync(file)) {
-      return path.join(currentFilePath, pathLookup[i]);
-    }
-  }
-  return currentFilePath;
+  return process.cwd();
 }
 
 function getLauncherPath(alasPath: string) {
-  const pathLookup = ['./Alas.exe', './Alas.bat', './deploy/launcher/Alas.bat'];
+  const pathLookup = [
+    './QQSpeedAutoScript.exe',
+    './Alas.exe',
+    './Alas.bat',
+    './deploy/launcher/Alas.bat',
+  ];
   for (const i in pathLookup) {
     const file = path.join(alasPath, pathLookup[i]);
     if (fs.existsSync(file)) {
       return path.join(alasPath, pathLookup[i]);
     }
   }
-  return path.join(alasPath, './Alas.exe');
+  return path.join(alasPath, './QQSpeedAutoScript.exe');
+}
+
+function resolvePythonPath(alasRoot: string, configured: string | undefined): string {
+  const candidates: string[] = [];
+  if (configured) {
+    candidates.push(path.isAbsolute(configured) ? configured : path.join(alasRoot, configured));
+  }
+  candidates.push(path.join(alasRoot, './toolkit/python.exe'));
+  candidates.push(path.join(alasRoot, './.venv/Scripts/python.exe'));
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return candidates[0] || 'python';
 }
 
 export const alasPath = isMacintosh && import.meta.env.PROD ? getAlasABSPath() : getAlasPath();
@@ -58,9 +76,9 @@ try {
 
 const file = fs.readFileSync(path.join(alasPath, './config/deploy.yaml'), 'utf8');
 const config = yaml.parse(file) as DefAlasConfig;
-const PythonExecutable = config.Deploy.Python.PythonExecutable;
-const WebuiPort = config.Deploy.Webui.WebuiPort.toString();
-const Theme = config.Deploy.Webui.Theme;
+const PythonExecutable = config?.Deploy?.Python?.PythonExecutable;
+const WebuiPort = (config?.Deploy?.Webui?.WebuiPort ?? 22267).toString();
+const Theme = config?.Deploy?.Webui?.Theme || 'default';
 
 export const ThemeObj: {[k in string]: 'light' | 'dark'} = {
   default: 'light',
@@ -69,17 +87,16 @@ export const ThemeObj: {[k in string]: 'light' | 'dark'} = {
   system: 'light',
 };
 
-export const pythonPath = path.isAbsolute(PythonExecutable)
-  ? PythonExecutable
-  : path.join(alasPath, PythonExecutable);
+export const pythonPath = resolvePythonPath(alasPath, PythonExecutable);
+export const launcherPath = getLauncherPath(alasPath);
 export const installerPath = ALAS_INSTR_FILE;
 export const installerArgs = import.meta.env.DEV ? ['--print-test'] : [];
 export const webuiUrl = `http://127.0.0.1:${WebuiPort}`;
 export const webuiPath = 'gui.py';
 export const webuiArgs = ['--port', WebuiPort, '--electron'];
 export const dpiScaling =
-  Boolean(config.Deploy.Webui.DpiScaling) || config.Deploy.Webui.DpiScaling === undefined;
+  Boolean(config?.Deploy?.Webui?.DpiScaling) || config?.Deploy?.Webui?.DpiScaling === undefined;
 
 export const webuiTheme = ThemeObj[Theme] || 'light';
 
-export const noSandbox = config.Deploy.Webui.NoSandbox;
+export const noSandbox = Boolean(config?.Deploy?.Webui?.NoSandbox);

@@ -73,12 +73,15 @@ class PipManager(DeployConfig):
     @cached_property
     def set_required_dependency(self) -> t.Set[DataDependency]:
         data = []
-        regex = re.compile('(.*)==(.*)[ ]*#')
-        file = self.filepath('./requirements.txt')
+        regex = re.compile(r'^\s*([A-Za-z0-9_.\-\[\]]+)\s*==\s*([^\s#;]+)')
+        file = self.filepath(self.requirements_file)
         try:
             with open(file, 'r', encoding='utf-8') as f:
                 for line in f.readlines():
-                    res = regex.search(line)
+                    stripped = line.strip()
+                    if not stripped or stripped.startswith('#'):
+                        continue
+                    res = regex.search(stripped)
                     if res:
                         dep = DataDependency(name=res.group(1), version=res.group(2))
                         data.append(dep)
@@ -97,7 +100,7 @@ class PipManager(DeployConfig):
                 data.append(dep)
         return set(data)
 
-    def pip_install(self):
+    def pip_install(self, allow_network_failure=False):
         logger.hr('Update Dependencies', 0)
 
         if not self.InstallDependencies:
@@ -134,5 +137,19 @@ class PipManager(DeployConfig):
 
         logger.hr('Update Dependencies', 1)
         arg = ' ' + ' '.join(arg) if arg else ''
-        self.execute(f'{self.pip} install -r {self.requirements_file}{arg}')
+        ok = self.execute(
+            f'{self.pip} install -r "{self.requirements_file}"{arg}',
+            allow_failure=allow_network_failure,
+        )
+        if not ok and allow_network_failure:
+            try:
+                import cv2  # noqa: F401
+                import pywebio  # noqa: F401
+                import uvicorn  # noqa: F401
+                logger.warning(
+                    'Dependency install failed (network unreachable), '
+                    'but core runtime packages are available. Continuing startup.'
+                )
+            except ImportError:
+                self.execute(f'{self.pip} install -r "{self.requirements_file}"{arg}')
         Progress.UpdateDependency()

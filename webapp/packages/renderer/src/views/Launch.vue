@@ -43,6 +43,8 @@ export default defineComponent({
   setup() {
     const logInfos = ref<string[]>([]);
     const progress = ref<number>(0);
+    let installerReadySent = false;
+    let alasReadyNavigated = false;
     const {ipcRendererOn, ipcRendererSend} = useIpcRenderer();
     const scrollRef = ref<HTMLElement>();
 
@@ -64,8 +66,14 @@ export default defineComponent({
     };
 
     const handelAlasInfo = (logStr: string) => {
-      if (logStr?.includes('Application startup complete') || logStr?.includes('bind on address')) {
-        router.push('/alas')
+      if (
+        !alasReadyNavigated &&
+        (logStr?.includes('Application startup complete') ||
+          logStr?.includes('Uvicorn running on') ||
+          logStr?.includes('bind on address'))
+      ) {
+        alasReadyNavigated = true;
+        router.push('/alas');
       }
     };
 
@@ -74,7 +82,8 @@ export default defineComponent({
       const processInfo = logStr.match(/Process: \[\s(.+?)\s\]/g)?.pop();
       const processVal = processInfo?.match(/\d+/g)?.pop();
       processVal && (progress.value = Number(processVal));
-      if (progress.value !== 100) return;
+      if (progress.value !== 100 || installerReadySent) return;
+      installerReadySent = true;
       ipcRendererSend(INSTALLER_READY, true);
     };
 

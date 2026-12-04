@@ -20,7 +20,7 @@ def func(ev: threading.Event):
 
     State.restart_event = ev
 
-    parser = argparse.ArgumentParser(description="Alas web service")
+    parser = argparse.ArgumentParser(description="QQSpeedAutoScript web service")
     parser.add_argument(
         "--host",
         type=str,
@@ -57,8 +57,8 @@ def func(ev: threading.Event):
     )
     args, _ = parser.parse_known_args()
 
-    host = args.host or State.deploy_config.WebuiHost or "0.0.0.0"
-    port = args.port or int(State.deploy_config.WebuiPort) or 22367
+    host = args.host or State.deploy_config.WebuiHost or "127.0.0.1"
+    port = args.port or int(State.deploy_config.WebuiPort) or 22267
     ssl_key = args.ssl_key or State.deploy_config.WebuiSSLKey
     ssl_cert = args.ssl_cert or State.deploy_config.WebuiSSLCert
     ssl = ssl_key is not None and ssl_cert is not None
@@ -95,18 +95,26 @@ if __name__ == "__main__":
             event = Event()
             process = Process(target=func, args=(event,))
             process.start()
-            while not should_exit:
-                try:
-                    b = event.wait(1)
-                except KeyboardInterrupt:
-                    should_exit = True
-                    break
-                if b:
-                    process.kill()
-                    break
-                elif process.is_alive():
-                    continue
-                else:
-                    should_exit = True
+            try:
+                while not should_exit:
+                    try:
+                        b = event.wait(1)
+                    except KeyboardInterrupt:
+                        should_exit = True
+                        break
+                    if b:
+                        process.kill()
+                        process.join(timeout=5)
+                        break
+                    elif process.is_alive():
+                        continue
+                    else:
+                        should_exit = True
+            finally:
+                if should_exit and process.is_alive():
+                    process.terminate()
+                    process.join(timeout=3)
+                    if process.is_alive():
+                        process.kill()
     else:
         func(None)

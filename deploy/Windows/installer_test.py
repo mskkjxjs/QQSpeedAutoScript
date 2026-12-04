@@ -11,18 +11,18 @@ Process: [ 0% ]
 ./toolkit/Lib/site-packages/adbutils/mixin.py apkutils2 no need to patch
 Process: [ 5% ]
 ==================== SHOW DEPLOY CONFIG ====================
-Repository: https://e.coding.net/llop18870/alas/AzurLaneAutoScript.git
-Branch: feature
+Repository: https://github.com/mskkjxjs/QQSpeedAutoScript
+Branch: main
 PypiMirror: https://pypi.tuna.tsinghua.edu.cn/simple
 Language: zh-CN
 Rest of the configs are the same as default
 Process: [ 10% ]
-+---------------------------------------------------+
-|                    UPDATE ALAS                    |
-+---------------------------------------------------+
++---------------------------------------------------------------+
+|                    UPDATE QQSPEEDAUTOSCRIPT                   |
++---------------------------------------------------------------+
 ==================== GIT INIT ====================
-"D:/AlasRelease/AzurLaneAutoScript/toolkit/Git/mingw64/bin/git.exe" init
-Reinitialized existing Git repository in D:/AlasRelease/AzurLaneAutoScript/.git/
+"D:/QQSpeedAutoScript/toolkit/Git/mingw64/bin/git.exe" -c safe.directory=* init
+Reinitialized existing Git repository in D:/QQSpeedAutoScript/.git/
 [ success ]
 Process: [ 15% ]
 ==================== SET GIT PROXY ====================
@@ -31,31 +31,31 @@ Git config https.proxy = None
 Git config http.sslVerify = true
 Process: [ 18% ]
 ==================== SET GIT REPOSITORY ====================
-Git config remote "origin".url = https://e.coding.net/llop18870/alas/AzurLaneAutoScript.git
+Git config remote "origin".url = https://github.com/mskkjxjs/QQSpeedAutoScript
 Process: [ 20% ]
 ==================== FETCH REPOSITORY BRANCH ====================
-"D:/AlasRelease/AzurLaneAutoScript/toolkit/Git/mingw64/bin/git.exe" fetch origin feature
-From https://e.coding.net/llop18870/alas/AzurLaneAutoScript
- * branch              feature    -> FETCH_HEAD
+"D:/QQSpeedAutoScript/toolkit/Git/mingw64/bin/git.exe" -c safe.directory=* fetch origin main
+From https://github.com/mskkjxjs/QQSpeedAutoScript
+ * branch              main    -> FETCH_HEAD
 [ success ]
 Process: [ 40% ]
 ==================== PULL REPOSITORY BRANCH ====================
-"D:/AlasRelease/AzurLaneAutoScript/toolkit/Git/mingw64/bin/git.exe" reset --hard origin/feature
-HEAD is now at 11595208 Fix: No process cache since it's fast already
+"D:/QQSpeedAutoScript/toolkit/Git/mingw64/bin/git.exe" -c safe.directory=* reset --hard origin/main
+HEAD is now at 0000000 Release v0.1.0
 [ success ]
 Process: [ 45% ]
-"D:/AlasRelease/AzurLaneAutoScript/toolkit/Git/mingw64/bin/git.exe" checkout feature
-Already on 'feature'
-Your branch is up to date with 'origin/feature'.
+"D:/QQSpeedAutoScript/toolkit/Git/mingw64/bin/git.exe" -c safe.directory=* checkout main
+Already on 'main'
+Your branch is up to date with 'origin/main'.
 [ success ]
 Process: [ 48% ]
 ==================== SHOW VERSION ====================
-"D:/AlasRelease/AzurLaneAutoScript/toolkit/Git/mingw64/bin/git.exe" --no-pager log --no-merges -1
-commit 11595208afe1ca1b3d48f5722795ce2387bccd87 (HEAD -> feature, origin/feature)
-Author: LmeSzinc <37934724+LmeSzinc@users.noreply.github.com>
-Date:   Tue Apr 4 01:17:09 2023 +0800
+"D:/QQSpeedAutoScript/toolkit/Git/mingw64/bin/git.exe" -c safe.directory=* --no-pager log --no-merges -1
+commit 0000000000000000000000000000000000000000 (HEAD -> main, origin/main)
+Author: mskkjxjs
+Date:   Fri Dec 4 12:00:00 2026 +0800
 
-    Fix: No process cache since it's fast already
+    Release v0.1.0
 [ success ]
 Process: [ 50% ]
 +----------------------------------------------------------+

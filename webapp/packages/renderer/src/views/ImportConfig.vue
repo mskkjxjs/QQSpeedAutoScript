@@ -197,7 +197,7 @@ const current = ref(1);
 const fileParentPath = computed(() => {
   let pathStr = '';
   fileItems.value.forEach(item => {
-    const [path] = item?.file?.path.split('AzurLaneAutoScript') || ['unknown'];
+    const [path] = item?.file?.path.split('QQSpeedAutoScript') || ['unknown'];
     if (pathStr !== path) pathStr = path;
   });
   return pathStr;

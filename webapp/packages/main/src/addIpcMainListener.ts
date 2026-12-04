@@ -22,9 +22,24 @@ export const addIpcMainListener = async (mainWindow: BrowserWindow, coreService:
     mainWindow?.isMaximized() ? mainWindow?.restore() : mainWindow?.maximize();
   });
   ipcMain.on('window-close', function () {
-    coreService?.kill();
-    mainWindow?.close();
-    app.exit(0);
+    let exited = false;
+    const done = () => {
+      if (exited) return;
+      exited = true;
+      if (!mainWindow?.isDestroyed()) {
+        mainWindow?.close();
+      }
+      app.exit(0);
+    };
+    if (coreService?.curService) {
+      coreService.kill(() => {
+        logger.info('kill coreService on window-close');
+        done();
+      });
+      setTimeout(done, 1500);
+    } else {
+      done();
+    }
   });
 
   ipcMain.on(WINDOW_READY, async function (_, args) {

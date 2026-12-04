@@ -1,17 +1,37 @@
 # QQSpeedAutoScript
 
-《QQ 飞车手游》自动化脚本，由 [MAAQQSpeed](https://github.com/mskkjxjs/MAAQQSpeed) 完整迁移并重构至 **ALAS 下一代框架**（基于 [AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript) / [StarRailCopilot](https://github.com/LmeSzinc/StarRailCopilot) 的 Python 3.10 现代化核心：原生状态循环、页面图 BFS 寻路、`pponnxcr` ONNX OCR、任务调度器、Dashboard 进度看板与 PyWebIO WebUI），不再依赖 MaaFramework / MFAAvalonia。
+《QQ 飞车手游》自动化脚本，由 [MAAQQSpeed](https://github.com/mskkjxjs/MAAQQSpeed) 完整迁移并重构至 **ALAS 下一代框架**（基于 [AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript) / [StarRailCopilot](https://github.com/LmeSzinc/StarRailCopilot) 的 Python 3.10 现代化核心：原生状态循环、页面图 BFS 寻路、`pponnxcr` ONNX OCR、任务调度器、Dashboard 进度看板、SRC 风格 Electron 桌面端 GUI 与在线热更新），不再依赖 MaaFramework / MFAAvalonia。
 
-## 环境要求
+## 快速开始（推荐：下载桌面版发行包）
 
-- Windows x64（其他平台未测试）
+1. 前往 [Releases](https://github.com/mskkjxjs/QQSpeedAutoScript/releases) 下载最新版本的 `QQSpeedAutoScript-v*-win-x64.zip`。
+2. **完整解压**到普通文件夹（已内置独立 Python 3.10、全部运行依赖、MinGit、ADB 与 Electron 桌面端，无需额外配置环境）。
+3. 模拟器分辨率设为 **1280×720**（DPI 240）并开启 ADB 调试（已在 **MuMu Player 12** 实机验证，支持 `nemu_ipc` 4ms 极速截图与 `MaaTouch` 触控）。
+4. 双击根目录的 **`QQSpeedAutoScript.exe`** 启动桌面端 GUI：
+   - 左侧选择默认实例 `qqspeed`（或点击 **新增** 创建新配置）。
+   - 进入 **全局设置 → 模拟器设置**，填写模拟器 Serial（如 MuMu 12 为 `127.0.0.1:16384`，或保持 `auto` 自动检测）。
+   - 勾选需要的日常任务，返回 **总览** 点击 **启动** 即可自动按优先级执行。
+
+## 热更新说明
+
+整合包内置完整 `.git` 仓库与便携 `MinGit`，开箱即支持与 StarRailCopilot 一致的双重热更新：
+
+- **启动自动更新 (`installer.py`)**：每次打开 `QQSpeedAutoScript.exe` 时自动拉取上游 `main` 分支最新提交，并自动增量补装 `requirements.txt` 新增依赖；若离线或网络受限，会自动提示并继续以本地版本启动。
+- **WebUI 在线热更新 (`开发 → 更新器`)**：
+  - 支持定时检查上游更新（默认每 `5` 分钟检查一次，有新版本会弹出右上角提示）以及每日定时自动更新重启（默认 `03:50`）。
+  - 点击 **进行更新** 后会自动等待当前任务安全结束、拉取最新代码与依赖、通过 `EnableReload` 自动热重载后端并刷新界面、恢复原本运行的实例。
+- **网络代理设置**：若本地直连 GitHub 较慢，可在 `config/deploy.yaml` 中设置 `GitProxy`（例如 `GitProxy: http://127.0.0.1:7890`）；如需关闭启动自动更新，可将 `AutoUpdate` 设为 `false`。
+- **调试终端**：双击根目录 `console.bat` 可直接打开已注入内置 `python` / `pip` / `git` / `adb` 环境的调试命令行。
+
+## 从源码运行（开发者）
+
+### 环境要求
+
+- Windows x64
 - Python **3.10**（推荐通过 [uv](https://github.com/astral-sh/uv) 一键创建 `.venv`）
-- Android 模拟器（已在 **MuMu Player 12** 实机验证，支持 `nemu_ipc` 4ms 极速截图与 `MaaTouch` 触控）
-- 模拟器分辨率设为 **1280×720**（DPI 240）并开启 ADB 调试
+- （可选）Node.js 18（仅构建 `webapp/` Electron 桌面端时需要）
 
-## 快速开始
-
-### 1. 克隆并安装依赖
+### 安装与运行
 
 ```powershell
 git clone https://github.com/mskkjxjs/QQSpeedAutoScript.git
@@ -28,20 +48,13 @@ uv pip install --python .\.venv\Scripts\python.exe -r requirements.txt
 > .\.venv\Scripts\pip.exe install -r requirements.txt
 > ```
 
-### 2. 启动 ALAS WebUI
-
-双击 [`start_webui.bat`](start_webui.bat)（首次运行会自动从 `config/deploy.template-cn.yaml` 生成 `config/deploy.yaml`），或命令行运行：
+启动 WebUI（双击 [`start_webui.bat`](start_webui.bat) 或命令行执行）：
 
 ```powershell
 .\.venv\Scripts\python.exe gui.py --host 127.0.0.1 --port 22267
 ```
 
-浏览器打开 `http://127.0.0.1:22267`：
-1. 在左侧栏点击 **新增** 创建一个配置实例（例如 `qqspeed`）。
-2. 进入 **全局设置 → 模拟器设置**，填写模拟器串号（如 `127.0.0.1:16384`，或保持 `auto` 自动检测）。
-3. 勾选需要的日常任务，返回 **总览** 点击 **启动** 即可自动按优先级执行。
-
-### 3. 命令行直接运行（可选）
+或命令行直接运行调度器：
 
 ```powershell
 .\.venv\Scripts\python.exe qqspeed.py
@@ -70,6 +83,7 @@ uv pip install --python .\.venv\Scripts\python.exe -r requirements.txt
   ```powershell
   .\.venv\Scripts\python.exe -m dev_tools.button_extract
   ```
+- **发布新版本**：推送 `vX.Y.Z` 标签（如 `git tag v0.1.0 && git push origin v0.1.0`），GitHub Actions 会自动编译 Electron 桌面端、打包便携运行时并发布 GitHub Release。
 
 ## 致谢
 

@@ -826,6 +826,7 @@ class AlasGUI(Frame):
 
         put_scope("updater_btn")
         put_scope("updater_info")
+        put_scope("updater_detail")
 
         def update_table():
             with use_scope("updater_info", clear=True):
@@ -851,15 +852,16 @@ class AlasGUI(Frame):
                 history = updater.get_commit(
                     f"origin/{updater.Branch}", n=20, short_sha1=True
                 )
-                put_table(
-                    [commit for commit in history],
-                    header=[
-                        "SHA1",
-                        t("Gui.Update.Author"),
-                        t("Gui.Update.Time"),
-                        t("Gui.Update.Message"),
-                    ],
-                )
+                if history and isinstance(history, list):
+                    put_table(
+                        [commit for commit in history],
+                        header=[
+                            "SHA1",
+                            t("Gui.Update.Author"),
+                            t("Gui.Update.Time"),
+                            t("Gui.Update.Message"),
+                        ],
+                    )
 
         def u(state):
             if state == -1:
@@ -989,7 +991,7 @@ class AlasGUI(Frame):
 
         def _force_restart():
             if State.restart_event is not None:
-                toast("Alas will restart in 3 seconds", duration=0, color="error")
+                toast("QQSpeedAutoScript will restart in 3 seconds", duration=0, color="error")
                 clearup()
                 State.restart_event.set()
             else:

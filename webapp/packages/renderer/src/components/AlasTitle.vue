@@ -1,6 +1,6 @@
 <template>
-  <section class="text-6xl font-extralight tracking-wide">
-    <span class="text-7xl text-primary">S</span>tar<span class="text-7xl text-primary">R</span>ail<span class="text-7xl text-primary">C</span>opilot
+  <section class="text-5xl font-extralight tracking-wide">
+    <span class="text-6xl text-primary">Q</span>Q<span class="text-6xl text-primary">S</span>peed<span class="text-6xl text-primary">A</span>uto<span class="text-6xl text-primary">S</span>cript
   </section>
 </template>
 

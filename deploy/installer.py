@@ -16,9 +16,9 @@ class Installer(GitManager, PipManager, AdbManager, AppManager, AlasManager):
         from deploy.Windows.atomic import atomic_failure_cleanup
         atomic_failure_cleanup('./config')
         try:
-            self.git_install()
+            self.git_install(allow_network_failure=True)
             self.alas_kill()
-            self.pip_install()
+            self.pip_install(allow_network_failure=True)
             self.app_update()
             self.adb_install()
         except ExecutionError:

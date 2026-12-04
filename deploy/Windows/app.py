@@ -53,5 +53,6 @@ class AppManager(DeployConfig):
             Progress.UpdateAlasApp()
             return False
 
-        # self.app_asar_replace(os.getcwd())
-        # Progress.UpdateAlasApp()
+        updated = self.app_asar_replace(os.getcwd())
+        Progress.UpdateAlasApp()
+        return updated

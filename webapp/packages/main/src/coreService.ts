@@ -1,8 +1,9 @@
 import type {PyShell} from '/@/pyshell';
 import {createAlas, createInstaller} from '/@/serviceLogic';
-import {ALAS_LOG} from '@common/constant/eventNames';
+import {ALAS_LOG, UPDATE_APP} from '@common/constant/eventNames';
 import {BrowserWindow} from 'electron';
 import logger from '/@/logger';
+import relaunchApp from '/@/relaunchApp';
 
 export interface CoreServiceOption {
   appABSPath?: string;
@@ -74,6 +75,9 @@ export class CoreService {
   }
 
   sendLaunchLog(message: string) {
+    if (message?.includes(UPDATE_APP)) {
+      relaunchApp();
+    }
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
     logger.info(`pyShellLaunch:   ${message}`);
     this.mainWindow?.webContents.send(ALAS_LOG, message);

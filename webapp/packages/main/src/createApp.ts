@@ -34,15 +34,26 @@ export const createApp = async () => {
     {
       label: 'Exit',
       click: function () {
-        coreService.curService?.kill(() => {
-          logger.info('kill coreService');
-        });
-        app.quit();
-        process.exit(0);
+        let exited = false;
+        const done = () => {
+          if (exited) return;
+          exited = true;
+          app.quit();
+          process.exit(0);
+        };
+        if (coreService.curService) {
+          coreService.curService.kill(() => {
+            logger.info('kill coreService');
+            done();
+          });
+          setTimeout(done, 1500);
+        } else {
+          done();
+        }
       },
     },
   ]);
-  tray.setToolTip('SRC');
+  tray.setToolTip('QQSpeedAutoScript');
   tray.setContextMenu(contextMenu);
   tray.on('click', () => {
     if (mainWindow?.isVisible()) {

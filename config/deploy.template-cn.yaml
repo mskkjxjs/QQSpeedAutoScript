@@ -1,24 +1,55 @@
 Deploy:
   Git:
     # URL of QQSpeedAutoScript repository
+    # [CN / Global] Use 'cn', 'global', or 'https://github.com/mskkjxjs/QQSpeedAutoScript'
     Repository: cn
+    # Branch of QQSpeedAutoScript
+    # [Default] Use 'main'
     Branch: main
-    GitExecutable: git
+    # Filepath of git executable `git.exe`
+    # [Portable release] Use './toolkit/Git/mingw64/bin/git.exe'
+    # [Other] Use 'git' or your own git path
+    GitExecutable: ./toolkit/Git/mingw64/bin/git.exe
+    # Set git proxy
+    # [CN user] Use your local http proxy (http://127.0.0.1:{port}) or socks5 proxy (socks5://127.0.0.1:{port})
+    # [Other] Use null
     GitProxy: null
+    # Set SSL Verify
+    # [In most cases] Use true
     SSLVerify: true
-    AutoUpdate: false
-    KeepLocalChanges: true
+    # Update QQSpeedAutoScript at startup
+    # [In most cases] Use true
+    AutoUpdate: true
+    # Whether to keep local changes during update
+    # User settings, logs and screenshots will be kept, no matter this is true or false
+    # [Developer] Use true, if you modified the code
+    # [Other] Use false
+    KeepLocalChanges: false
 
   Python:
-    PythonExecutable: ./.venv/Scripts/python.exe
+    # Filepath of python executable `python.exe`
+    # [Portable release] Use './toolkit/python.exe'
+    # [Dev venv] Use './.venv/Scripts/python.exe'
+    PythonExecutable: ./toolkit/python.exe
+    # URL of pypi mirror
+    # [CN user] Use 'https://pypi.tuna.tsinghua.edu.cn/simple' for faster download
+    # [Other] Use null
     PypiMirror: https://pypi.tuna.tsinghua.edu.cn/simple
-    InstallDependencies: false
+    # Install missing dependencies at startup or after hot-update
+    # [In most cases] Use true
+    InstallDependencies: true
+    # Path to requirements.txt
     RequirementsFile: requirements.txt
 
   Adb:
-    AdbExecutable: adb
+    # Filepath of ADB executable `adb.exe`
+    AdbExecutable: ./toolkit/Lib/site-packages/adbutils/binaries/adb.exe
+    # Whether to replace ADB in emulator folders
+    # [Recommended] false (especially for MuMu 12)
     ReplaceAdb: false
+    # Brute-force connect to all available emulator instances on startup
     AutoConnect: true
+    # Re-install uiautomator2
     InstallUiautomator2: false
 
   Ocr:
@@ -28,9 +59,12 @@ Deploy:
     OcrClientAddress: 127.0.0.1:22268
 
   Update:
-    EnableReload: false
-    CheckUpdateInterval: 0
-    AutoRestartTime: null
+    # Enable in-app hot-reload after WebUI update
+    EnableReload: true
+    # Check update every X minutes (0 to disable)
+    CheckUpdateInterval: 5
+    # Scheduled daily restart & update time (null to disable)
+    AutoRestartTime: 03:50
 
   Misc:
     DiscordRichPresence: false
@@ -42,15 +76,26 @@ Deploy:
     SSHExecutable: ssh
 
   Webui:
+    # --host. Host to listen
     WebuiHost: 127.0.0.1
+    # --port. Port to listen
     WebuiPort: 22267
+    # Language to use on web ui ('zh-CN' / 'en-US')
     Language: zh-CN
+    # Theme of web ui ('default' / 'dark')
     Theme: default
+    # Follow system DPI scaling
     DpiScaling: true
+    # --key. Password of web ui
     Password: null
+    # --cdn. Use jsdelivr cdn for pywebio static files
     CDN: false
+    # --run. Auto-run specified config when startup
     Run: null
+    # SSL support
     WebuiSSLKey: null
     WebuiSSLCert: null
+    # To update app.asar (optional)
     AppAsarUpdate: false
+    # --no-sandbox
     NoSandbox: false
