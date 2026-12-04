@@ -157,8 +157,11 @@ jobs:
           7z x $minGitZip "-o$gitDir" -y | Out-Null
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          $toolkitGit = Join-Path $gitDir "mingw64\bin\git.exe"
-          if (-not (Test-Path $toolkitGit)) { throw "Expected $toolkitGit not found!" }
+          $toolkitGit = Join-Path $gitDir "cmd\git.exe"
+          if (-not (Test-Path $toolkitGit)) {
+            $toolkitGit = Join-Path $gitDir "mingw64\bin\git.exe"
+          }
+          if (-not (Test-Path $toolkitGit)) { throw "Expected git.exe not found under $gitDir!" }
           & $toolkitGit --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

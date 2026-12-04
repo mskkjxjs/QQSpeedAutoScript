@@ -10,7 +10,7 @@ export const RepositoryMap = {
 };
 
 export const GitExecutableMap = {
-  windows: './toolkit/Git/mingw64/bin/git.exe',
+  windows: './toolkit/Git/cmd/git.exe',
   macos: '/usr/bin/git',
   linux: '/usr/bin/git',
 };

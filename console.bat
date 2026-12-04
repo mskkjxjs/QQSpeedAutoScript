@@ -10,7 +10,7 @@ color F0
 
 set "_pyBin=%_root%\toolkit"
 set "_venvBin=%_root%\.venv\Scripts"
-set "_GitBin=%_root%\toolkit\Git\mingw64\bin"
+set "_GitBin=%_root%\toolkit\Git\cmd;%_root%\toolkit\Git\mingw64\bin"
 set "_adbBin=%_root%\toolkit\Lib\site-packages\adbutils\binaries"
 set "PATH=%_root%\toolkit\alias;%_root%\toolkit\command;%_pyBin%;%_pyBin%\Scripts;%_venvBin%;%_GitBin%;%_adbBin%;%PATH%"
 set "ELECTRON_ENABLE_LOGGING=1"

@@ -16,7 +16,7 @@ class ConfigModel:
     # Git
     Repository: str = "https://github.com/mskkjxjs/QQSpeedAutoScript"
     Branch: str = "main"
-    GitExecutable: str = "./toolkit/Git/mingw64/bin/git.exe"
+    GitExecutable: str = "./toolkit/Git/cmd/git.exe"
     GitProxy: Optional[str] = None
     SSLVerify: bool = True
     AutoUpdate: bool = True
@@ -168,11 +168,15 @@ class DeployConfig(ConfigModel):
 
     @cached_property
     def git(self) -> str:
-        exe = self.filepath(self.GitExecutable)
-        if os.path.exists(exe):
-            return exe
+        for candidate in (
+            self.filepath(self.GitExecutable),
+            self.filepath('./toolkit/Git/cmd/git.exe'),
+            self.filepath('./toolkit/Git/mingw64/bin/git.exe'),
+        ):
+            if os.path.exists(candidate):
+                return candidate
 
-        logger.warning(f'GitExecutable: {exe} does not exist, use `git` instead')
+        logger.warning(f'GitExecutable: {self.filepath(self.GitExecutable)} does not exist, use `git` instead')
         return 'git'
 
     @cached_property

@@ -7,9 +7,9 @@ Deploy:
     # [Default] Use 'main'
     Branch: 'main'
     # Filepath of git executable `git.exe`
-    # [Portable release] Use './toolkit/Git/mingw64/bin/git.exe'
+    # [Portable release] Use './toolkit/Git/cmd/git.exe'
     # [Other] Use 'git' or your own git path
-    GitExecutable: './toolkit/Git/mingw64/bin/git.exe'
+    GitExecutable: './toolkit/Git/cmd/git.exe'
     # Set git proxy
     # [CN user] Use your local http proxy (http://127.0.0.1:{port}) or socks5 proxy (socks5://127.0.0.1:{port})
     # [Other] Use null
