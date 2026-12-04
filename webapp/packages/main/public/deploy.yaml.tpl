@@ -68,3 +68,4 @@ Deploy:
     WebuiSSLCert: null
     AppAsarUpdate: false
     NoSandbox: false
+    SilentStart: false

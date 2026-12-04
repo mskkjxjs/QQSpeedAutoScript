@@ -99,3 +99,5 @@ Deploy:
     AppAsarUpdate: false
     # --no-sandbox
     NoSandbox: false
+    # Start silently in system tray only (hide main window on launch)
+    SilentStart: false

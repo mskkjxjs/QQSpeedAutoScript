@@ -67,6 +67,7 @@ class ConfigModel:
     Run: Optional[str] = None
     AppAsarUpdate: bool = False
     NoSandbox: bool = False
+    SilentStart: bool = False
 
     # Dynamic
     GitOverCdn: bool = False

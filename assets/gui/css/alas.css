@@ -279,7 +279,7 @@ pre.rich-traceback-code {
     z-index: 100;
     display: grid;
     grid-auto-flow: column;
-    grid-template-columns: 4.4rem 4rem auto 1fr !important;
+    grid-template-columns: 4.4rem auto auto 1fr !important;
 }
 
 *[style*="--header-icon--"] {
@@ -288,9 +288,11 @@ pre.rich-traceback-code {
 }
 
 *[style*="--header-text--"] {
-    font-size: 1.5rem;
+    font-size: 1.4rem;
     font-weight: bold;
     margin: auto !important;
+    padding-right: 0.75rem;
+    white-space: nowrap;
 }
 
 #pywebio-scope-header_title {
@@ -540,9 +542,40 @@ pre.rich-traceback-code {
 }
 
 [id^="pywebio-scope-arg_container-checkbox-"],
+[id^="pywebio-scope-arg_container-multicheckbox-"],
 [id^="pywebio-scope-arg_container-storage-"] {
     display: grid;
     margin: .375rem 0;
+}
+
+*[style*="--multicheckbox--"] .form-group {
+    margin-bottom: 0;
+}
+
+*[style*="--multicheckbox--"] .form-check {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-left: 0;
+    margin-bottom: 0.35rem;
+}
+
+*[style*="--multicheckbox--"] .form-check-input {
+    position: static;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+*[style*="--multicheckbox--"] .form-check-label {
+    font-size: 0.92rem;
+    cursor: pointer;
+}
+
+#pywebio-scope-group_home_startup {
+    max-width: 46rem;
+    margin: 1rem auto;
+    padding: 0.75rem 1rem;
+    border-radius: 0.35rem;
 }
 
 *[style*="--arg-title--"] {

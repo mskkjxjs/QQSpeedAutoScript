@@ -404,7 +404,12 @@ def parse_pin_value(val, valuetype: str = None):
     input, textarea return str
     select return its option (str or int)
     checkbox return [] or [True] (define in put_checkbox_)
+    multicheckbox (valuetype='list') return list of selected option values
     """
+    if valuetype == "list":
+        if isinstance(val, list):
+            return val
+        return [val] if val else []
     if isinstance(val, list):
         if len(val) == 0:
             return False

@@ -23,7 +23,9 @@
     "Optimization": {
       "ScreenshotInterval": 0.2,
       "CombatScreenshotInterval": 0.5,
-      "WhenTaskQueueEmpty": "close_game"
+      "WhenTaskQueueEmpty": [
+        "close_game"
+      ]
     }
   },
   "Restart": {

@@ -131,13 +131,13 @@ def iter_folder(folder, is_dir=False, ext=None):
 def alas_template():
     """
         Returns:
-            list[str]: Name of all Alas instances, except `template`.
+            list[str]: Name of all template configs.
         """
     out = []
     for file in os.listdir('./config'):
         name, extension = os.path.splitext(file)
         if name == 'template' and extension == '.json':
-            out.append(f'{name}-src')
+            out.append('template')
 
     # out.extend(mod_template())
 
@@ -147,7 +147,7 @@ def alas_template():
 def alas_instance():
     """
     Returns:
-        list[str]: Name of all Alas instances, except `template`.
+        list[str]: Name of all QQSpeedAutoScript instances, except `template`.
     """
     out = []
     for file in os.listdir('./config'):
@@ -160,7 +160,7 @@ def alas_instance():
     # out.extend(mod_instance())
 
     if not len(out):
-        out = ['src']
+        out = ['qqspeed']
 
     return out
 
@@ -176,6 +176,22 @@ def parse_value(value, data):
     Returns:
 
     """
+    if data.get('type') == 'multicheckbox':
+        valid_options = data.get('option', [])
+        if isinstance(value, list):
+            items = value
+        elif isinstance(value, str):
+            stripped = value.strip()
+            if not stripped or stripped == 'stay_there':
+                items = []
+            else:
+                items = [x.strip() for x in stripped.split(',') if x.strip()]
+        else:
+            items = []
+        # Deduplicate and preserve option order
+        selected = set(items)
+        return [opt for opt in valid_options if opt in selected]
+
     if 'option' in data:
         if value not in data['option']:
             return data['value']
@@ -222,6 +238,10 @@ def data_to_type(data, **kwargs):
         str:
     """
     kwargs.update(data)
+    if kwargs.get('type') == 'multicheckbox' or (
+        isinstance(kwargs.get('value'), list) and kwargs.get('option')
+    ):
+        return 'multicheckbox'
     if isinstance(kwargs.get('value'), bool):
         return 'checkbox'
     elif 'option' in kwargs and kwargs['option']:

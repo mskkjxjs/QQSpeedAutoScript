@@ -3,6 +3,7 @@ import {PyShell} from '/@/pyshell';
 import {installerArgs, installerPath} from '/@/config';
 import {ALAS_RELAUNCH_ARGV} from '@common/constant/config';
 import logger from '/@/logger';
+
 export const createInstaller: CallbackFun = async (ctx, next) => {
   if (process.argv.includes(ALAS_RELAUNCH_ARGV)) {
     return next();
@@ -14,29 +15,35 @@ export const createInstaller: CallbackFun = async (ctx, next) => {
     ctx.onError(err);
   }
 
-  installer?.on('error', function (err: string) {
-    if (!err) return;
-    logger.error('installer.error:' + err);
-    ctx.sendLaunchLog(err);
+  installer?.on('error', function (err: unknown) {
+    if (!err || ctx.isClosing) return;
+    const msg = err instanceof Error ? err.message : String(err);
+    logger.error('installer.error:' + msg);
+    ctx.sendLaunchLog(msg);
   });
-  installer?.end(function (err: string) {
-    if (!err) return;
-    logger.info('installer.end:' + err);
-    ctx.sendLaunchLog(err);
-    // throw err;
+
+  installer?.end(function (err: unknown) {
+    if (!err || ctx.isClosing) return;
+    const msg = err instanceof Error ? err.message : String(err);
+    logger.info('installer.end:' + msg);
+    ctx.sendLaunchLog(msg);
   });
-  installer?.on('stdout', function (message) {
-    ctx.sendLaunchLog(message);
-  });
-  installer?.on('message', function (message) {
-    ctx.sendLaunchLog(message);
-  });
-  installer?.on('stderr', function (message: string) {
+
+  installer?.on('stdout', function (message: unknown) {
     ctx.sendLaunchLog(message);
   });
 
-  installer?.on('pythonError', err => {
-    ctx.onError('alas pythonError :' + err);
+  installer?.on('message', function (message: unknown) {
+    ctx.sendLaunchLog(message);
+  });
+
+  installer?.on('stderr', function (message: unknown) {
+    ctx.sendLaunchLog(message);
+  });
+
+  installer?.on('pythonError', (err: unknown) => {
+    if (ctx.isClosing) return;
+    ctx.onError('installer pythonError :' + String(err));
   });
 
   return installer;

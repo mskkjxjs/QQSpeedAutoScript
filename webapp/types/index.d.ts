@@ -66,6 +66,7 @@ declare interface DefAlasConfig {
       Run: null | string;
       AppAsarUpdate: boolean;
       NoSandbox: boolean;
+      SilentStart?: boolean;
     };
   };
 }

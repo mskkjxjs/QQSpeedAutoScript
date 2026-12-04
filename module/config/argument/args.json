@@ -127,13 +127,17 @@
         "display": "hide"
       },
       "WhenTaskQueueEmpty": {
-        "type": "select",
-        "value": "close_game",
+        "type": "multicheckbox",
+        "value": [
+          "close_game"
+        ],
+        "valuetype": "list",
         "option": [
-          "stay_there",
           "goto_main",
           "close_game",
-          "close_emulator"
+          "close_emulator",
+          "close_emulator_completely",
+          "close_software"
         ]
       }
     }

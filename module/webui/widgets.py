@@ -535,6 +535,35 @@ def put_arg_checkbox(kwargs: T_Output_Kwargs) -> Output:
     )
 
 
+def put_arg_multicheckbox(kwargs: T_Output_Kwargs) -> Output:
+    name: str = kwargs["name"]
+    value = kwargs.pop("value", [])
+    if isinstance(value, str):
+        value = [] if value in ("", "stay_there") else [x.strip() for x in value.split(",") if x.strip()]
+    elif not isinstance(value, list):
+        value = []
+    options: List[str] = kwargs["options"]
+    options_label: List[str] = kwargs.pop("options_label", [])
+    _: str = kwargs.pop("invalid_feedback", None)
+    kwargs.pop("disabled", None)
+
+    kwargs["options"] = [
+        {
+            "label": opt_label,
+            "value": opt,
+            "selected": opt in value,
+        }
+        for opt, opt_label in zip(options, options_label)
+    ]
+    return put_scope(
+        f"arg_container-multicheckbox-{name}",
+        [
+            get_title_help(kwargs),
+            put_checkbox(**kwargs).style("--multicheckbox--"),
+        ],
+    )
+
+
 def put_arg_datetime(kwargs: T_Output_Kwargs) -> Output:
     name: str = kwargs["name"]
     return put_scope(
@@ -584,6 +613,7 @@ _widget_type_to_func: Dict[str, Callable] = {
     "select": put_arg_select,
     "textarea": put_arg_textarea,
     "checkbox": put_arg_checkbox,
+    "multicheckbox": put_arg_multicheckbox,
     "storage": put_arg_storage,
     "state": put_arg_state,
     "stored": put_arg_stored,
@@ -605,6 +635,8 @@ def type_to_html(type_: str) -> str:
     """
     if type_ == "checkbox":
         return "checkbox"
+    if type_ == "multicheckbox":
+        return "multicheckbox"
     if type_ in ["input", "lock", "datetime"]:
         return "input"
     if type_ in ["select", "state"]:

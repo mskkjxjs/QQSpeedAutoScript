@@ -20,36 +20,33 @@ export const createApp = async () => {
   const tray = new Tray(isMacintosh ? dockerIcon : icon);
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: 'Show',
+      label: '显示主界面 / Show',
       click: function () {
+        if (mainWindow?.isMinimized()) mainWindow?.restore();
         mainWindow?.show();
+        mainWindow?.focus();
       },
     },
     {
-      label: 'Hide',
+      label: '隐藏到托盘 / Hide',
       click: function () {
         mainWindow?.hide();
       },
     },
     {
-      label: 'Exit',
+      label: '退出 / Exit',
       click: function () {
         let exited = false;
         const done = () => {
           if (exited) return;
           exited = true;
-          app.quit();
-          process.exit(0);
+          app.exit(0);
         };
-        if (coreService.curService) {
-          coreService.curService.kill(() => {
-            logger.info('kill coreService');
-            done();
-          });
-          setTimeout(done, 1500);
-        } else {
+        coreService.kill(() => {
+          logger.info('kill coreService');
           done();
-        }
+        });
+        setTimeout(done, 1500);
       },
     },
   ]);
@@ -58,16 +55,23 @@ export const createApp = async () => {
   tray.on('click', () => {
     if (mainWindow?.isVisible()) {
       if (mainWindow?.isMinimized()) {
+        mainWindow?.restore();
         mainWindow?.show();
+        mainWindow?.focus();
       } else {
         mainWindow?.hide();
       }
     } else {
       mainWindow?.show();
+      mainWindow?.focus();
     }
   });
   tray.on('right-click', () => {
     tray.popUpContextMenu(contextMenu);
+  });
+
+  app.on('before-quit', () => {
+    coreService.isClosing = true;
   });
 
   await addIpcMainListener(mainWindow, coreService);

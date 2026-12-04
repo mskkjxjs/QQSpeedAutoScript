@@ -59,7 +59,7 @@ from module.webui.fake import (
 from module.webui.fastapi import asgi_app
 from module.webui.lang import _t, t
 from module.webui.patch import fix_py37_subprocess_communicate, patch_executor, patch_mimetype
-from module.webui.pin import put_input, put_select
+from module.webui.pin import put_checkbox, put_input, put_select
 from module.webui.process_manager import ProcessManager
 from module.webui.remote_access import RemoteAccess
 from module.webui.setting import State
@@ -93,6 +93,16 @@ patch_executor()
 patch_mimetype()
 fix_py37_subprocess_communicate()
 task_handler = TaskHandler()
+
+
+def _parse_run_configs(raw) -> List[str]:
+    if not raw:
+        return []
+    if isinstance(raw, (list, tuple)):
+        items = [str(x).strip(" ['\"]") for x in raw]
+    else:
+        items = [x.strip(" ['\"]") for x in str(raw).split(",")]
+    return [x for x in items if x and x.lower() != "null"]
 
 
 class AlasGUI(Frame):
@@ -1093,9 +1103,11 @@ class AlasGUI(Frame):
 
             def get_unused_name():
                 all_name = alas_instance()
+                if "qqspeed" not in all_name:
+                    return "qqspeed"
                 for i in range(2, 100):
-                    if f"src{i}" not in all_name:
-                        return f"src{i}"
+                    if f"qqspeed{i}" not in all_name:
+                        return f"qqspeed{i}"
                 else:
                     return ""
 
@@ -1122,6 +1134,8 @@ class AlasGUI(Frame):
                 self.set_aside()
                 self.active_button("aside", self.alas_name)
                 close_popup()
+                if self.page == "HomePage":
+                    self.show()
 
             def put(name=None, origin=None):
                 put_input(
@@ -1134,7 +1148,7 @@ class AlasGUI(Frame):
                     name="AddAlas_copyfrom",
                     label=t("Gui.AddAlas.CopyFrom"),
                     options=alas_template() + alas_instance(),
-                    value=origin or "template-src",
+                    value=origin or "template",
                     scope=s,
                 ),
                 put_button(label=t("Gui.AddAlas.Confirm"), onclick=add, scope=s)
@@ -1161,6 +1175,30 @@ class AlasGUI(Frame):
             self.set_theme(t)
             run_js("location.reload()")
 
+        def on_auto_run_change(val):
+            selected = [str(x).strip() for x in (val or []) if str(x).strip()]
+            State.deploy_config.Run = ",".join(selected) if selected else None
+            toast(
+                t("Gui.Toast.ConfigSaved"),
+                duration=1,
+                position="right",
+                color="success",
+            )
+
+        def on_silent_start_change(val):
+            State.deploy_config.SilentStart = bool(val)
+            toast(
+                t("Gui.Toast.ConfigSaved"),
+                duration=1,
+                position="right",
+                color="success",
+            )
+
+        State.deploy_config.read()
+        available_instances = alas_instance()
+        current_runs = _parse_run_configs(State.deploy_config.Run)
+        current_silent = bool(State.deploy_config.SilentStart)
+
         with use_scope("content"):
             put_text("Select your language / 选择语言").style("text-align: center")
             put_buttons(
@@ -1178,6 +1216,58 @@ class AlasGUI(Frame):
                 ],
                 onclick=lambda t: set_theme(t),
             ).style("text-align: center")
+
+            with use_scope("group_home_startup"):
+                put_text(t("Gui.Home.StartupTitle"))
+                put_text(t("Gui.Home.StartupHelp"))
+                put_html('<hr class="hr-group">')
+                put_scope(
+                    "arg_container-multicheckbox-home_auto_run",
+                    [
+                        put_column(
+                            [
+                                put_text(t("Gui.Home.AutoRun")).style("--arg-title--"),
+                                put_text(t("Gui.Home.AutoRunHelp")).style("--arg-help--"),
+                            ],
+                            size="auto 1fr",
+                        ),
+                        put_checkbox(
+                            name="home_auto_run",
+                            options=[
+                                {
+                                    "label": inst,
+                                    "value": inst,
+                                    "selected": inst in current_runs,
+                                }
+                                for inst in available_instances
+                            ],
+                        ).style("--multicheckbox--"),
+                    ],
+                )
+                put_scope(
+                    "arg_container-checkbox-home_silent_start",
+                    [
+                        put_column(
+                            [
+                                put_text(t("Gui.Home.SilentStart")).style("--arg-title--"),
+                                put_text(t("Gui.Home.SilentStartHelp")).style("--arg-help--"),
+                            ],
+                            size="auto 1fr",
+                        ),
+                        put_checkbox(
+                            name="home_silent_start",
+                            options=[
+                                {
+                                    "label": "",
+                                    "value": True,
+                                    "selected": current_silent,
+                                }
+                            ],
+                        ).style("text-align: center"),
+                    ],
+                )
+            pin_on_change("home_auto_run", onchange=on_auto_run_change)
+            pin_on_change("home_silent_start", onchange=on_silent_start_change)
 
             # show something
             put_markdown(
@@ -1371,9 +1461,7 @@ def app():
     if args.run:
         runs = args.run
     elif State.deploy_config.Run:
-        # TODO: refactor poor_yaml_read() to support list
-        tmp = State.deploy_config.Run.split(",")
-        runs = [l.strip(" ['\"]") for l in tmp if len(l)]
+        runs = _parse_run_configs(State.deploy_config.Run)
     instances: List[str] = runs
 
     logger.hr("Webui configs")

@@ -38,7 +38,7 @@ class GeneratedConfig:
     # Group `Optimization`
     Optimization_ScreenshotInterval = 0.3
     Optimization_CombatScreenshotInterval = 0.5
-    Optimization_WhenTaskQueueEmpty = 'close_game'  # stay_there, goto_main, close_game, close_emulator
+    Optimization_WhenTaskQueueEmpty = ['close_game']  # goto_main, close_game, close_emulator, close_emulator_completely, close_software
 
     # Group `Race`
     Race_RaceCount = 12

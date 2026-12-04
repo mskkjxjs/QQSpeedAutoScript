@@ -103,3 +103,11 @@ Remote:
 Text:
   InvalidFeedBack:
   Clear:
+
+Home:
+  StartupTitle:
+  StartupHelp:
+  AutoRun:
+  AutoRunHelp:
+  SilentStart:
+  SilentStartHelp:

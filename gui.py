@@ -1,4 +1,6 @@
+import os
 import threading
+import time
 from multiprocessing import Event, Process
 
 from module.base.console import disable_console_quick_edit
@@ -6,6 +8,35 @@ from module.logger import logger
 from module.webui.setting import State
 
 disable_console_quick_edit()
+
+EXIT_FLAG_PATH = "./config/exitflag"
+CLEAN_EXIT_CODE = 42
+
+
+def _clear_exit_flag():
+    try:
+        if os.path.exists(EXIT_FLAG_PATH):
+            os.remove(EXIT_FLAG_PATH)
+    except OSError:
+        pass
+
+
+def _start_exit_flag_watcher():
+    def _watch():
+        while True:
+            if os.path.exists(EXIT_FLAG_PATH):
+                logger.info("Exit flag detected, shutting down QQSpeedAutoScript...")
+                _clear_exit_flag()
+                try:
+                    from module.webui.app import clearup
+                    clearup()
+                except Exception as e:
+                    logger.warning(f"Error during clearup before exit: {e}")
+                os._exit(CLEAN_EXIT_CODE)
+            time.sleep(1)
+
+    t = threading.Thread(target=_watch, daemon=True)
+    t.start()
 
 
 def func(ev: threading.Event):
@@ -82,6 +113,9 @@ def func(ev: threading.Event):
     elif ssl_key is None and ssl_cert is not None:
         logger.error("SSL certificate provided without key. Please provide both SSL key and certificate.")
 
+    if ev is None:
+        _start_exit_flag_watcher()
+
     if ssl:
         uvicorn.run("module.webui.app:app", host=host, port=port, factory=True, ssl_keyfile=ssl_key, ssl_certfile=ssl_cert)
     else:
@@ -89,14 +123,22 @@ def func(ev: threading.Event):
 
 
 if __name__ == "__main__":
+    _clear_exit_flag()
     if State.deploy_config.EnableReload:
         should_exit = False
+        exit_code = 0
         while not should_exit:
             event = Event()
             process = Process(target=func, args=(event,))
             process.start()
             try:
                 while not should_exit:
+                    if os.path.exists(EXIT_FLAG_PATH):
+                        logger.info("Exit flag detected, shutting down QQSpeedAutoScript...")
+                        _clear_exit_flag()
+                        should_exit = True
+                        exit_code = CLEAN_EXIT_CODE
+                        break
                     try:
                         b = event.wait(1)
                     except KeyboardInterrupt:
@@ -116,5 +158,7 @@ if __name__ == "__main__":
                     process.join(timeout=3)
                     if process.is_alive():
                         process.kill()
+        if exit_code:
+            os._exit(exit_code)
     else:
         func(None)

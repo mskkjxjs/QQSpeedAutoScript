@@ -1,7 +1,10 @@
+import {app} from 'electron';
 import {webuiArgs, webuiPath} from '/@/config';
 import {PyShell} from '/@/pyshell';
 import type {CallbackFun} from '/@/coreService';
 import logger from '/@/logger';
+
+const CLEAN_EXIT_CODE = 42;
 
 export const createAlas: CallbackFun = async ctx => {
   let alas: PyShell | null = null;
@@ -11,17 +14,29 @@ export const createAlas: CallbackFun = async ctx => {
     ctx.onError(e);
   }
 
-  alas?.on('error', function (err: string) {
-    if (!err) return;
-    logger.error('alas.error:' + err);
-    ctx.sendLaunchLog(err);
+  alas?.childProcess?.on('exit', code => {
+    logger.info(`alas childProcess exited with code: ${code}`);
+    if (code === CLEAN_EXIT_CODE && !ctx.isClosing) {
+      logger.info('Clean software shutdown requested by scheduler (exit code 42)');
+      ctx.isClosing = true;
+      app.exit(0);
+    }
   });
-  alas?.end(function (err: string) {
-    if (!err) return;
-    logger.info('alas.end:' + err);
-    ctx.sendLaunchLog(err);
-    throw err;
+
+  alas?.on('error', function (err: unknown) {
+    if (!err || ctx.isClosing) return;
+    const msg = err instanceof Error ? err.message : String(err);
+    logger.error('alas.error:' + msg);
+    ctx.sendLaunchLog(msg);
   });
+
+  alas?.end(function (err: unknown) {
+    if (!err || ctx.isClosing) return;
+    const msg = err instanceof Error ? err.message : String(err);
+    logger.info('alas.end:' + msg);
+    ctx.sendLaunchLog(msg);
+  });
+
   const isReady = (message: string) =>
     message.includes('Application startup complete') ||
     message.includes('Uvicorn running on') ||
@@ -34,34 +49,33 @@ export const createAlas: CallbackFun = async ctx => {
   };
 
   alas?.on('stdout', function (message: string) {
-    ctx.sendLaunchLog(message);
-    if (isReady(message)) {
+    const text = String(message ?? '');
+    ctx.sendLaunchLog(text);
+    if (isReady(text)) {
       detachLogListeners();
     }
   });
 
   alas?.on('message', function (message: string) {
-    ctx.sendLaunchLog(message);
-    if (isReady(message)) {
-      detachLogListeners();
-    }
-  });
-  alas?.on('stderr', function (message: string) {
-    ctx.sendLaunchLog(message);
-    /**
-     * Receive logs, judge if QQSpeedAutoScript WebUI is ready
-     * `INFO:     Uvicorn running on http://127.0.0.1:22267 (Press CTRL+C to quit)`
-     * `INFO:     Application startup complete.`
-     * Or backend has started already:
-     * `[Errno 10048] error while attempting to bind on address ('127.0.0.1', 22267): `
-     */
-    if (isReady(message)) {
+    const text = String(message ?? '');
+    ctx.sendLaunchLog(text);
+    if (isReady(text)) {
       detachLogListeners();
     }
   });
 
-  alas?.on('pythonError', err => {
-    ctx.onError('alas pythonError:' + err);
+  alas?.on('stderr', function (message: string) {
+    const text = String(message ?? '');
+    ctx.sendLaunchLog(text);
+    if (isReady(text)) {
+      detachLogListeners();
+    }
   });
+
+  alas?.on('pythonError', (err: unknown) => {
+    if (ctx.isClosing) return;
+    ctx.onError('alas pythonError:' + String(err));
+  });
+
   return alas;
 };

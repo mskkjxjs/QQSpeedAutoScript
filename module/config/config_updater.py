@@ -110,7 +110,12 @@ class ConfigGenerator:
                     f'`{value}` ({type(value)}) and `{".".join(path)}` ({type(old_value)}) are in different types')
                 return False
             if isinstance(old, dict) and 'option' in old:
-                if value not in old['option']:
+                if isinstance(value, list):
+                    invalid = [item for item in value if item not in old['option']]
+                    if invalid:
+                        print(f'`{invalid}` is not an option of argument `{".".join(path)}`')
+                        return False
+                elif value not in old['option']:
                     print(f'`{value}` is not an option of argument `{".".join(path)}`')
                     return False
             return True

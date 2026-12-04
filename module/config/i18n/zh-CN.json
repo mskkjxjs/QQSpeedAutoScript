@@ -194,11 +194,12 @@
     },
     "WhenTaskQueueEmpty": {
       "name": "当任务队列清空后",
-      "help": "无任务时关闭游戏，能在收菜期间降低 CPU 占用",
-      "stay_there": "停在原处",
+      "help": "可多选；全部不勾选则停在原处。勾选「关闭此软件」会在执行完前置关闭动作后退出本程序",
       "goto_main": "前往主界面",
       "close_game": "关闭游戏",
-      "close_emulator": "关闭模拟器"
+      "close_emulator": "关闭模拟器",
+      "close_emulator_completely": "彻底关闭模拟器（含模拟器管理器）",
+      "close_software": "关闭此软件"
     }
   },
   "Race": {
@@ -448,6 +449,14 @@
     "Text": {
       "InvalidFeedBack": "格式错误。 示例：{0}",
       "Clear": "清除"
+    },
+    "Home": {
+      "StartupTitle": "启动设置",
+      "StartupHelp": "配置保存在 config/deploy.yaml 中，下次启动软件时生效",
+      "AutoRun": "启动后自动运行配置",
+      "AutoRunHelp": "勾选后，打开软件将自动启动对应配置的调度器（可多选，不勾选则不自动运行）",
+      "SilentStart": "静默启动",
+      "SilentStartHelp": "启动桌面端时隐藏主窗口，仅在系统托盘显示图标（点击托盘图标可随时显示主界面）"
     }
   }
 }

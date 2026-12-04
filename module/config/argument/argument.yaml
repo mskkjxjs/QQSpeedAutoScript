@@ -88,8 +88,11 @@ Optimization:
   ScreenshotInterval: 0.3
   CombatScreenshotInterval: 0.5
   WhenTaskQueueEmpty:
-    value: close_game
-    option: [ stay_there, goto_main, close_game, close_emulator ]
+    type: multicheckbox
+    valuetype: list
+    value:
+      - close_game
+    option: [ goto_main, close_game, close_emulator, close_emulator_completely, close_software ]
 
 # ==================== Daily ====================
 

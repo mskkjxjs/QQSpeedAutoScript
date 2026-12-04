@@ -194,11 +194,12 @@
     },
     "WhenTaskQueueEmpty": {
       "name": "When Task Queue is Empty",
-      "help": "Close AL when there are no pending tasks, can help reduce CPU",
-      "stay_there": "Stay There",
-      "goto_main": "Goto Main Page",
+      "help": "Multi-select; leave all unchecked to stay there. Checking 'Close This Software' exits QQSpeedAutoScript after closing game/emulator.",
+      "goto_main": "Go to Main Page",
       "close_game": "Close Game",
-      "close_emulator": "Close Emulator"
+      "close_emulator": "Close Emulator",
+      "close_emulator_completely": "Close Emulator Completely (incl. Manager)",
+      "close_software": "Close This Software"
     }
   },
   "Race": {
@@ -448,6 +449,14 @@
     "Text": {
       "InvalidFeedBack": "Invalid format. Example: {0}",
       "Clear": "Clear"
+    },
+    "Home": {
+      "StartupTitle": "Startup Settings",
+      "StartupHelp": "Saved to config/deploy.yaml and applied on next launch",
+      "AutoRun": "Auto-run configs on startup",
+      "AutoRunHelp": "Automatically start selected instance scheduler(s) when software launches",
+      "SilentStart": "Silent start",
+      "SilentStartHelp": "Start minimized to the system tray only (click the tray icon anytime to show the window)"
     }
   }
 }

@@ -100,3 +100,6 @@ export const dpiScaling =
 export const webuiTheme = ThemeObj[Theme] || 'light';
 
 export const noSandbox = Boolean(config?.Deploy?.Webui?.NoSandbox);
+
+export const silentStart =
+  Boolean(config?.Deploy?.Webui?.SilentStart) || process.argv.includes('--silent');

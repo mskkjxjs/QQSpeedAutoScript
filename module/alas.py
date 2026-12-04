@@ -1,3 +1,4 @@
+import os
 import threading
 import time
 from datetime import datetime, timedelta
@@ -205,63 +206,87 @@ class AzurLaneAutoScript:
                 logger.info(f'Wait until {task.next_run} for task `{task.command}`')
                 self.is_first_task = False
                 method = self.config.Optimization_WhenTaskQueueEmpty
-                if method == 'close_game':
-                    logger.info('Close game during wait')
-                    self.run('stop')
-                    release_resources()
-                    self.device.release_during_wait()
-                    if not self.wait_until(task.next_run):
-                        del_cached_property(self, 'config')
-                        continue
-                    if task.command != 'Restart':
-                        self.config.task_call('Restart')
-                        del_cached_property(self, 'config')
-                        continue
-                elif method == 'goto_main':
+                if isinstance(method, list):
+                    actions = set(method)
+                elif isinstance(method, str):
+                    actions = set() if method in ('', 'stay_there') else {method}
+                else:
+                    actions = set()
+
+                valid_actions = {
+                    'goto_main',
+                    'close_game',
+                    'close_emulator',
+                    'close_emulator_completely',
+                    'close_software',
+                }
+                unknown = actions - valid_actions
+                if unknown:
+                    logger.warning(f'Ignore unknown Optimization_WhenTaskQueueEmpty actions: {unknown}')
+                    actions &= valid_actions
+
+                logger.info(f'WhenTaskQueueEmpty actions: {sorted(actions) if actions else ["stay_there"]}')
+
+                closing_emu_completely = 'close_emulator_completely' in actions
+                closing_emu = 'close_emulator' in actions or closing_emu_completely
+                closing_game = 'close_game' in actions or closing_emu
+                closing_software = 'close_software' in actions
+
+                if 'goto_main' in actions and not closing_game:
                     logger.info('Goto main page during wait')
                     self.run('goto_main')
-                    release_resources()
-                    self.device.release_during_wait()
-                    if not self.wait_until(task.next_run):
-                        del_cached_property(self, 'config')
-                        continue
-                elif method == 'stay_there':
-                    logger.info('Stay there during wait')
-                    release_resources()
-                    self.device.release_during_wait()
-                    if not self.wait_until(task.next_run):
-                        del_cached_property(self, 'config')
-                        continue
-                elif method == 'close_emulator':
+
+                if closing_game:
+                    logger.info('Close game during wait')
+                    try:
+                        self.run('stop')
+                    except Exception as e:
+                        logger.warning(f'Failed to stop game before shutdown/wait: {e}')
+
+                release_resources()
+                self.device.release_during_wait()
+
+                if closing_emu_completely:
+                    logger.info('Close emulator completely (including manager) during wait')
+                    try:
+                        self.device.emulator_stop_completely()
+                        logger.info('Emulator and manager stopped completely')
+                    except Exception as e:
+                        logger.warning(f'Failed to stop emulator completely: {e}')
+                elif closing_emu:
                     logger.info('Close emulator during wait')
-                    self.run('stop')
-                    release_resources()
-                    self.device.release_during_wait()
-                    # 关闭模拟器
                     try:
                         self.device.emulator_stop()
                         logger.info('Emulator stopped successfully')
                     except Exception as e:
                         logger.warning(f'Failed to stop emulator: {e}')
-                    if not self.wait_until(task.next_run):
-                        del_cached_property(self, 'config')
+
+                if closing_software:
+                    logger.info('Close software (QQSpeedAutoScript) as requested by WhenTaskQueueEmpty')
+                    try:
+                        os.makedirs('./config', exist_ok=True)
+                        with open('./config/exitflag', 'w', encoding='utf-8') as f:
+                            f.write(self.config_name)
+                    except Exception as e:
+                        logger.warning(f'Failed to write ./config/exitflag: {e}')
+                    logger.info(f'[{self.config_name}] exited. Reason: Finish')
+                    exit(0)
+
+                if not self.wait_until(task.next_run):
+                    del_cached_property(self, 'config')
+                    if closing_emu:
                         del_cached_property(self, 'device')
-                        continue
-                    if task.command == 'Restart':
-                        del_cached_property(self, 'config')
-                        del_cached_property(self, 'device')
-                        continue
-                    # 重新启动模拟器
+                    continue
+
+                if closing_emu:
                     if task.command != 'Restart':
                         self.config.task_call('Restart')
-                        del_cached_property(self, 'config')
-                        del_cached_property(self, 'device')
-                        continue
-                else:
-                    logger.warning(f'Invalid Optimization_WhenTaskQueueEmpty: {method}, fallback to stay_there')
-                    release_resources()
-                    self.device.release_during_wait()
-                    if not self.wait_until(task.next_run):
+                    del_cached_property(self, 'config')
+                    del_cached_property(self, 'device')
+                    continue
+                elif closing_game:
+                    if task.command != 'Restart':
+                        self.config.task_call('Restart')
                         del_cached_property(self, 'config')
                         continue
             break
@@ -324,7 +349,7 @@ class AzurLaneAutoScript:
                 logger.critical('Request human takeover')
                 handle_notify(
                     self.config.Error_OnePushConfig,
-                    title=f"Src <{self.config_name}> crashed",
+                    title=f"QQSpeedAutoScript <{self.config_name}> crashed",
                     content=f"<{self.config_name}> RequestHumanTakeover\nTask `{task}` failed 3 or more times.",
                 )
                 exit(1)

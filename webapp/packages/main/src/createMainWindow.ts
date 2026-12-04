@@ -2,6 +2,7 @@ import {app, BrowserWindow, globalShortcut, nativeTheme} from 'electron';
 import {join} from 'node:path';
 import {URL} from 'node:url';
 import {ThemeObj} from '@common/constant/theme';
+import {silentStart} from '/@/config';
 import logger from '/@/logger';
 
 export const createMainWindow = async () => {
@@ -17,6 +18,7 @@ export const createMainWindow = async () => {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: false, // Sandbox disabled because the demo of preload script depend on the Node.js api
+      backgroundThrottling: false, // Keep installer/webui startup active when started silently in tray
       webviewTag: false, // The webview tag is not recommended. Consider alternatives like an iframe or Electron's BrowserView. @see https://www.electronjs.org/docs/latest/api/webview-tag#warning
       preload: join(app.getAppPath(), 'packages/preload/dist/index.cjs'),
     },
@@ -52,7 +54,11 @@ export const createMainWindow = async () => {
    */
   browserWindow.on('ready-to-show', () => {
     logger.info('-----ready-to-show-----');
-    browserWindow?.show();
+    if (silentStart) {
+      logger.info('SilentStart enabled: stay hidden in system tray');
+    } else {
+      browserWindow?.show();
+    }
 
     if (import.meta.env.DEV) {
       browserWindow?.webContents.openDevTools();

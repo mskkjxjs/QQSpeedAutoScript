@@ -1,6 +1,8 @@
 import ctypes
+import os
 import re
 import subprocess
+import time
 
 import psutil
 
@@ -73,7 +75,7 @@ class PlatformWindows(PlatformBase, EmulatorManager):
 
         for pid, cmdline in iter_process():
             cmdline = ' '.join(cmdline)
-            if re.search(regex, cmdline):
+            if re.search(regex, cmdline, re.IGNORECASE):
                 logger.info(f'Kill emulator: {cmdline}')
                 try:
                     proc = psutil._psplatform.Process(pid)
@@ -357,6 +359,104 @@ class PlatformWindows(PlatformBase, EmulatorManager):
 
         logger.error('Failed to stop emulator 3 times, stopped')
         return False
+
+    def _kill_emulator_managers(self, instance: EmulatorInstance = None):
+        """
+        Kill emulator manager / launcher / residual VM processes that stay alive
+        after closing a single emulator instance (such as MuMu 12's MuMuNxMain.exe).
+        """
+        emu_type = instance.type if instance is not None else self.emulator_info.emulator
+        emu_path = instance.path if instance is not None else self.emulator_info.path
+        emu_root = ''
+        if emu_path:
+            norm_path = emu_path.replace('\\', '/')
+            # e.g. D:/SOFT/MuMuPlayer/nx_main/MuMuNxMain.exe -> D:/SOFT/MuMuPlayer
+            parts = norm_path.split('/')
+            for marker in ('nx_main', 'nx_device', 'shell', 'EmulatorShell'):
+                if marker in parts:
+                    idx = parts.index(marker)
+                    emu_root = '/'.join(parts[:idx])
+                    break
+            if not emu_root:
+                emu_root = os.path.dirname(norm_path)
+
+        if emu_type == Emulator.MuMuPlayer12 or (not emu_type and 'mumu' in emu_path.lower()):
+            killed = self.kill_process_by_regex(
+                r'('
+                r'MuMuNxMain\.exe'
+                r'|MuMuNxDevice\.exe'
+                r'|MuMuPlayer\.exe'
+                r'|MuMuMultiPlayer\.exe'
+                r'|MuMuManager\.exe'
+                r'|MuMuVMMHeadless\.exe'
+                r'|MuMuVMMSVC\.exe'
+                r'|NemuHeadless\.exe'
+                r')'
+            )
+            if emu_root:
+                escaped = re.escape(emu_root.replace('/', '\\'))
+                escaped_fwd = re.escape(emu_root)
+                killed += self.kill_process_by_regex(
+                    rf'({escaped}|{escaped_fwd}).*QtWebEngineProcess\.exe'
+                )
+            logger.info(f'Stopped MuMu 12 manager/residual processes: {killed}')
+            return killed
+        elif emu_type in (Emulator.MuMuPlayer, Emulator.MuMuPlayerX):
+            killed = self.kill_process_by_regex(
+                r'(NemuMultiPlayer\.exe|NemuPlayer\.exe|NemuHeadless\.exe|NemuService\.exe|NemuSVC\.exe|Muvm6Headless\.exe|Muvm6SVC\.exe)'
+            )
+            logger.info(f'Stopped MuMu manager/residual processes: {killed}')
+            return killed
+        elif emu_type in (Emulator.LDPlayer3, Emulator.LDPlayer4, Emulator.LDPlayer9, Emulator.LDPlayer14):
+            killed = self.kill_process_by_regex(
+                r'(dnmultiplayer\.exe|dnplayer\.exe|Ld9BoxHeadless\.exe|LdVBoxHeadless\.exe)'
+            )
+            logger.info(f'Stopped LDPlayer manager/residual processes: {killed}')
+            return killed
+        elif emu_type in (Emulator.NoxPlayer, Emulator.NoxPlayer64):
+            killed = self.kill_process_by_regex(
+                r'(MultiPlayerManager\.exe|Nox\.exe|NoxVMHandle\.exe)'
+            )
+            logger.info(f'Stopped NoxPlayer manager/residual processes: {killed}')
+            return killed
+        elif emu_type in (Emulator.BlueStacks4, Emulator.BlueStacks5, Emulator.BlueStacks4HyperV, Emulator.BlueStacks5HyperV):
+            killed = self.kill_process_by_regex(
+                r'(HD-MultiInstanceManager\.exe|HD-Player\.exe|Bluestacks\.exe|BstkSVC\.exe)'
+            )
+            logger.info(f'Stopped BlueStacks manager/residual processes: {killed}')
+            return killed
+        elif emu_type == Emulator.MEmuPlayer:
+            killed = self.kill_process_by_regex(
+                r'(MEmuConsole\.exe|MEmu\.exe|MEmuHeadless\.exe)'
+            )
+            logger.info(f'Stopped MEmu manager/residual processes: {killed}')
+            return killed
+        else:
+            # Generic fallback when emulator type wasn't identified: clean MuMu 12 manager if present
+            killed = self.kill_process_by_regex(
+                r'(MuMuNxMain\.exe|MuMuNxDevice\.exe|MuMuPlayer\.exe|MuMuMultiPlayer\.exe|MuMuManager\.exe)'
+            )
+            logger.info(f'Stopped fallback emulator manager processes: {killed}')
+            return killed
+
+    def emulator_stop_completely(self):
+        """
+        Gracefully stop the emulator instance first, then terminate its manager/launcher
+        (such as MuMu 12's MuMuNxMain.exe) so no background emulator manager remains.
+        """
+        logger.hr('Emulator stop completely', level=1)
+        instance = None
+        try:
+            instance = self.emulator_instance
+        except Exception as e:
+            logger.warning(f'Failed to resolve emulator_instance before complete stop: {e}')
+
+        if instance is not None:
+            self.emulator_stop()
+            time.sleep(3)
+
+        self._kill_emulator_managers(instance)
+        return True
 
 
 if __name__ == '__main__':

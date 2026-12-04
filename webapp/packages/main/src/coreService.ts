@@ -29,6 +29,7 @@ export class CoreService {
   public appABSPath: string;
   public theme = 'light';
   public mainWindow: Electron.BrowserWindow | null = null;
+  public isClosing = false;
   private currentService: PyShell | null = null;
   private eventQueue: Array<CallbackFun> = [createInstaller, createAlas];
   private stepIndex = 0;
@@ -50,10 +51,7 @@ export class CoreService {
     try {
       cb && (this.currentService = await cb(this, next, ...rags));
     } catch (e) {
-      /**
-       * 1. 事件执行失败，记录日志
-       */
-      logger.error('currentService:' + (e as unknown as any).toString());
+      logger.error('currentService:' + String(e));
     }
     return this.curService;
   }
@@ -67,24 +65,45 @@ export class CoreService {
   }
 
   onError(e: Error | any) {
-    logger.error(`currentServiceIndex:${this.stepIndex}` + (e as unknown as any).toString());
+    if (this.isClosing) return;
+    logger.error(`currentServiceIndex:${this.stepIndex} ` + String(e));
   }
 
   reset() {
     this.stepIndex = 0;
   }
 
-  sendLaunchLog(message: string) {
-    if (message?.includes(UPDATE_APP)) {
+  sendLaunchLog(message: unknown) {
+    if (this.isClosing) return;
+    const text =
+      typeof message === 'string'
+        ? message
+        : message instanceof Error
+        ? message.message || String(message)
+        : String(message ?? '');
+    if (!text) return;
+
+    if (text.includes(UPDATE_APP)) {
       relaunchApp();
     }
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return;
-    logger.info(`pyShellLaunch:   ${message}`);
-    this.mainWindow?.webContents.send(ALAS_LOG, message);
+    logger.info(`pyShellLaunch:   ${text}`);
+    this.mainWindow?.webContents.send(ALAS_LOG, text);
   }
 
   kill(callback?: () => void) {
-    this.curService?.kill(callback || this.cb);
+    this.isClosing = true;
+    const cb = callback || this.cb;
+    if (!this.curService) {
+      cb();
+      return;
+    }
+    try {
+      this.curService.kill(cb);
+    } catch (e) {
+      logger.warn('kill coreService error: ' + String(e));
+      cb();
+    }
   }
 
   cb() {

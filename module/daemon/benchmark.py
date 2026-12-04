@@ -262,5 +262,5 @@ def run_benchmark(config):
 
 
 if __name__ == '__main__':
-    b = Benchmark('src', task='Benchmark')
+    b = Benchmark('qqspeed', task='Benchmark')
     b.run()

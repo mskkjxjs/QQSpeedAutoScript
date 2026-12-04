@@ -98,6 +98,8 @@ def poor_yaml_write(data, file, template_file=DEPLOY_TEMPLATE):
     """
     text = atomic_read_text(template_file)
     text = text.replace('\\', '/')
+    if not text.endswith('\n'):
+        text += '\n'
 
     for key, value in data.items():
         if value is None:
@@ -106,7 +108,11 @@ def poor_yaml_write(data, file, template_file=DEPLOY_TEMPLATE):
             value = "true"
         elif value is False:
             value = "false"
-        text = re.sub(f'{key}:.*?\n', f'{key}: {value}\n', text)
+        text = re.sub(
+            rf'(^|\n)([ \t]*{re.escape(key)}:).*?(\r?\n|$)',
+            rf'\1\2 {value}\3',
+            text,
+        )
 
     atomic_write(file, text)
 

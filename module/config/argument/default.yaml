@@ -9,7 +9,8 @@ Alas:
     ScreenshotMethod: auto
     ControlMethod: MaaTouch
   Optimization:
-    WhenTaskQueueEmpty: close_game
+    WhenTaskQueueEmpty:
+      - close_game
 
 # ==================== Daily ====================
 

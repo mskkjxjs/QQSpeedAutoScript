@@ -68,6 +68,12 @@ class PlatformBase(Connection, EmulatorManagerBase):
         """
         logger.info(f'Current platform {sys.platform} does not support emulator_stop, skip')
 
+    def emulator_stop_completely(self):
+        """
+        Stop an emulator instance AND its manager/launcher processes (e.g. MuMuNxMain.exe).
+        """
+        self.emulator_stop()
+
     @cached_property
     def emulator_info(self) -> EmulatorInfo:
         emulator = self.config.EmulatorInfo_Emulator
