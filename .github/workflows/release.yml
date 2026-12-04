@@ -117,6 +117,10 @@ jobs:
           & $toolkitPy --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          # Remove uv's PEP 668 EXTERNALLY-MANAGED marker so both build-time uv pip
+          # and future user hot-updates (`toolkit/python.exe -m pip install`) work cleanly
+          Get-ChildItem -Path $toolkit -Filter "EXTERNALLY-MANAGED" -Recurse | Remove-Item -Force
+
           # Ensure pip is available for future in-app hot-updates
           & $toolkitPy -m pip --version 2>$null
           if ($LASTEXITCODE -ne 0) {
@@ -125,7 +129,7 @@ jobs:
           }
 
           Write-Host "=== 3. Install Python requirements into toolkit/Lib/site-packages ==="
-          uv pip install --python $toolkitPy -r (Join-Path $stage "requirements.txt")
+          uv pip install --system --python $toolkitPy -r (Join-Path $stage "requirements.txt")
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           # Trim unneeded stdlib test/gui/cache bloat to keep release zip compact
