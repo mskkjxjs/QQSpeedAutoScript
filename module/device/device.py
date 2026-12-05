@@ -112,6 +112,16 @@ class Device(Screenshot, Control, AppControl):
         Perform a screenshot method benchmark, test 3 times on each method.
         The fastest one will be set into config.
         """
+        if self.screenshot_method_override:
+            logger.info(
+                f'Auto-selected screenshot method `{self.screenshot_method_override}`, '
+                f'skipping simple screenshot benchmark'
+            )
+            with self.config.multi_set():
+                self.config.Emulator_ScreenshotMethod = self.screenshot_method_override
+            self.screenshot_interval_set()
+            return
+
         logger.info('run_simple_screenshot_benchmark')
         # Check resolution first
         self.resolution_check_uiautomator2()
@@ -124,6 +134,7 @@ class Device(Screenshot, Control, AppControl):
             self.config.Emulator_ScreenshotMethod = method
             # if method == 'nemu_ipc':
             #     self.config.Emulator_ControlMethod = 'nemu_ipc'
+        self.screenshot_interval_set()
 
     def method_check(self):
         """

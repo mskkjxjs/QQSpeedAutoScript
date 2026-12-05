@@ -17,7 +17,7 @@ class Login(UI):
         logger.hr('App login')
         orientation_timer = Timer(5)
         startup_card_timer = Timer(120).start()
-        app_timer = Timer(5).start()
+        app_timer = Timer(15).start()
         # Require main lobby to remain unobstructed for 2.5s so delayed login banners are caught
         lobby_confirm_timer = Timer(2.5, count=4)
         self.device.stuck_record_clear()

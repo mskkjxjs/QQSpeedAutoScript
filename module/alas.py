@@ -75,7 +75,8 @@ class AzurLaneAutoScript:
 
     def run(self, command):
         try:
-            self.device.screenshot()
+            if command not in ('restart', 'start', 'stop', 'benchmark'):
+                self.device.screenshot()
             self.device.screenshot_tracking.clear()
             self.__getattribute__(command)()
             return True
@@ -320,12 +321,22 @@ class AzurLaneAutoScript:
             # Init device and change server
             _ = self.device
             self.device.config = self.config
-            # Skip first restart
+            # Skip first restart only when game is already running
             if self.is_first_task and task == 'Restart':
-                logger.info('Skip task `Restart` at scheduler start')
-                self.config.task_delay(server_update=True)
-                del_cached_property(self, 'config')
-                continue
+                if self.device.app_is_running():
+                    logger.info('Skip task `Restart` at scheduler start (game is already running)')
+                    self.config.task_delay(server_update=True)
+                    del_cached_property(self, 'config')
+                    continue
+                else:
+                    logger.info('Game is not running at scheduler start, run task `Restart` to launch it')
+            elif self.is_first_task and task not in ('Restart', 'Benchmark'):
+                if not self.device.app_is_running():
+                    logger.info(f'Game is not running before task `{task}`, call task `Restart` to launch it')
+                    self.config.task_call('Restart')
+                    self.is_first_task = False
+                    del_cached_property(self, 'config')
+                    continue
 
             # Run
             logger.info(f'Scheduler: Start task `{task}`')

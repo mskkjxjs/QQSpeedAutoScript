@@ -120,7 +120,7 @@ class DroidCast(Uiautomator2):
         To get PNG screenshots.
     """
 
-    def droidcast_url(self, url='/preview'):
+    def droidcast_url(self, url='/screenshot'):
         if self.is_mumu_over_version_356:
             w, h = self.droidcast_width, self.droidcast_height
             if self.orientation == 0:
@@ -151,18 +151,27 @@ class DroidCast(Uiautomator2):
         self.droidcast_stop()
         self._droidcast_update_resolution()
 
+        if self.config.DROIDCAST_VERSION == 'DroidCast':
+            local_apk = self.config.DROIDCAST_FILEPATH_LOCAL
+            remote_apk = self.config.DROIDCAST_FILEPATH_REMOTE
+            main_class = 'com.rayworks.droidcast.Main'
+        elif self.config.DROIDCAST_VERSION == 'DroidCast_raw':
+            local_apk = self.config.DROIDCAST_RAW_FILEPATH_LOCAL
+            remote_apk = self.config.DROIDCAST_RAW_FILEPATH_REMOTE
+            main_class = 'com.torther.droidcasts.Main'
+        else:
+            logger.error(f'Unknown DROIDCAST_VERSION: {self.config.DROIDCAST_VERSION}')
+            raise RequestHumanTakeover
+
         logger.info('Pushing DroidCast apk')
-        self.adb_push(self.config.DROIDCAST_FILEPATH_LOCAL, self.config.DROIDCAST_FILEPATH_REMOTE)
+        self.adb_push(local_apk, remote_apk)
 
         logger.info('Starting DroidCast apk')
-        # DroidCast_raw-release-1.0.apk
-        # CLASSPATH=/data/local/tmp/DroidCast_raw.apk app_process / ink.mol.droidcast_raw.Main > /dev/null
-        # adb shell CLASSPATH=/data/local/tmp/DroidCast_raw.apk app_process / ink.mol.droidcast_raw.Main
         resp = self.u2_shell_background([
-            'CLASSPATH=/data/local/tmp/DroidCast_raw.apk',
+            f'CLASSPATH={remote_apk}',
             'app_process',
             '/',
-            'ink.mol.droidcast_raw.Main',
+            main_class,
             '>',
             '/dev/null'
         ])
@@ -176,8 +185,6 @@ class DroidCast(Uiautomator2):
         elif self.config.DROIDCAST_VERSION == 'DroidCast_raw':
             logger.attr('DroidCast_raw', self.droidcast_raw_url())
             self.droidcast_wait_startup()
-        else:
-            logger.error(f'Unknown DROIDCAST_VERSION: {self.config.DROIDCAST_VERSION}')
 
     def _droidcast_update_resolution(self):
         if self.is_mumu_over_version_356:
@@ -199,7 +206,7 @@ class DroidCast(Uiautomator2):
         resp = self.droidcast_session.get(self.droidcast_url(), timeout=3)
 
         if resp.status_code == 404:
-            raise DroidCastVersionIncompatible('DroidCast server does not have /preview')
+            raise DroidCastVersionIncompatible('DroidCast server does not have /screenshot')
         image = resp.content
         image = np.frombuffer(image, np.uint8)
         if image is None:
@@ -295,6 +302,8 @@ class DroidCast(Uiautomator2):
         Wait until DroidCast startup completed.
         """
         timeout = Timer(10).start()
+        proc_check = Timer(1.5).start()
+        dead_count = 0
         while 1:
             self.sleep(0.25)
             if timeout.reached():
@@ -309,6 +318,16 @@ class DroidCast(Uiautomator2):
             except requests.exceptions.ConnectionError:
                 logger.attr('DroidCast', 'offline')
 
+            if proc_check.reached():
+                if any(self._iter_droidcast_proc()):
+                    dead_count = 0
+                else:
+                    dead_count += 1
+                    if dead_count >= 2:
+                        logger.warning('DroidCast process exited during startup')
+                        return False
+                proc_check.reset()
+
         logger.warning('Wait DroidCast startup timeout, assume started')
         return False
 
@@ -319,7 +338,7 @@ class DroidCast(Uiautomator2):
         """
         self.droidcast_stop()
         logger.info('Removing DroidCast')
-        self.adb_shell(["rm", self.config.DROIDCAST_FILEPATH_REMOTE])
+        self.adb_shell(["rm", "-f", self.config.DROIDCAST_FILEPATH_REMOTE, self.config.DROIDCAST_RAW_FILEPATH_REMOTE])
 
     def _iter_droidcast_proc(self) -> t.Iterable[ProcessInfo]:
         """
