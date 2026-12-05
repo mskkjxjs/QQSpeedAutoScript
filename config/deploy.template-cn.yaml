@@ -95,8 +95,8 @@ Deploy:
     # SSL support
     WebuiSSLKey: null
     WebuiSSLCert: null
-    # To update app.asar (optional)
-    AppAsarUpdate: false
+    # To update Electron app.asar automatically from GitHub Releases
+    AppAsarUpdate: true
     # --no-sandbox
     NoSandbox: false
     # Start silently in system tray only (hide main window on launch)

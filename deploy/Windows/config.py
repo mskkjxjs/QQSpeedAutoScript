@@ -65,7 +65,7 @@ class ConfigModel:
     Password: Optional[str] = None
     CDN: Union[str, bool] = False
     Run: Optional[str] = None
-    AppAsarUpdate: bool = False
+    AppAsarUpdate: bool = True
     NoSandbox: bool = False
     SilentStart: bool = False
 

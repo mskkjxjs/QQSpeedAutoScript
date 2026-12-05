@@ -77,6 +77,35 @@ namespace QQSpeedAutoScriptLauncher
                 Path.Combine(rootDir, "webapp", "dist", "win-unpacked", "QQSpeedAutoScript.exe"),
             };
 
+            // Apply any staged Electron app.asar hot-update before launching Electron
+            try
+            {
+                string resourcesDir = Path.Combine(rootDir, "toolkit", "WebApp", "resources");
+                string stagedAsar = Path.Combine(resourcesDir, "app.asar.new");
+                string targetAsar = Path.Combine(resourcesDir, "app.asar");
+                string oldAsar = Path.Combine(resourcesDir, "app.asar.old");
+                if (File.Exists(oldAsar))
+                {
+                    try { File.Delete(oldAsar); } catch { }
+                }
+                if (File.Exists(stagedAsar))
+                {
+                    if (File.Exists(targetAsar))
+                    {
+                        File.Replace(stagedAsar, targetAsar, oldAsar);
+                        try { File.Delete(oldAsar); } catch { }
+                    }
+                    else
+                    {
+                        File.Move(stagedAsar, targetAsar);
+                    }
+                }
+            }
+            catch
+            {
+                // Non-fatal: if another instance already holds app.asar, continue launching
+            }
+
             string targetExe = null;
             foreach (string candidate in candidates)
             {

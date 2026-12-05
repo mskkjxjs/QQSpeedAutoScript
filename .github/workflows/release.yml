@@ -286,11 +286,23 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
 
+          # Also export standalone Electron app.asar + sha256 for lightweight desktop hot-updates
+          $asarSrc = Join-Path $stageRoot "QQSpeedAutoScript\toolkit\WebApp\resources\app.asar"
+          $asarOut = Join-Path $outDir "app.asar"
+          Copy-Item -Path $asarSrc -Destination $asarOut -Force
+          $asarHash = (Get-FileHash -Path $asarOut -Algorithm SHA256).Hash.ToLower()
+          "$asarHash  app.asar" | Set-Content (Join-Path $outDir "app.asar.sha256") -Encoding ascii
+
           $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
-          "$hash  $zipName" | Set-Content (Join-Path $outDir "SHA256SUMS.txt") -Encoding ascii
+          @(
+            "$hash  $zipName"
+            "$asarHash  app.asar"
+          ) | Set-Content (Join-Path $outDir "SHA256SUMS.txt") -Encoding ascii
 
           $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+          $asarMB = [math]::Round((Get-Item $asarOut).Length / 1MB, 2)
           Write-Host "Built $zipName ($sizeMB MB) sha256=$hash"
+          Write-Host "Built app.asar ($asarMB MB) sha256=$asarHash"
 
       - name: Create or update GitHub Release
         shell: pwsh
@@ -301,6 +313,8 @@ jobs:
           $tag = "${{ steps.meta.outputs.tag }}"
           $outDir = Join-Path $env:RUNNER_TEMP "release_out"
           $zipPath = Join-Path $outDir "QQSpeedAutoScript-$tag-win-x64.zip"
+          $asarPath = Join-Path $outDir "app.asar"
+          $asarShaPath = Join-Path $outDir "app.asar.sha256"
           $shaPath = Join-Path $outDir "SHA256SUMS.txt"
 
           $notes = @"
@@ -332,9 +346,9 @@ jobs:
           gh release view $tag 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
             gh release edit $tag --title "QQSpeedAutoScript $tag" --notes-file $notesFile
-            gh release upload $tag $zipPath $shaPath --clobber
+            gh release upload $tag $zipPath $asarPath $asarShaPath $shaPath --clobber
           } else {
-            gh release create $tag $zipPath $shaPath `
+            gh release create $tag $zipPath $asarPath $asarShaPath $shaPath `
               --title "QQSpeedAutoScript $tag" `
               --notes-file $notesFile
           }

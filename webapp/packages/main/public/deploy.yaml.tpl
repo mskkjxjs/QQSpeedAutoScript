@@ -66,6 +66,6 @@ Deploy:
     Run: null
     WebuiSSLKey: null
     WebuiSSLCert: null
-    AppAsarUpdate: false
+    AppAsarUpdate: true
     NoSandbox: false
     SilentStart: false
